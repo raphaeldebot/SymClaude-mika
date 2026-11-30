@@ -22,3 +22,11 @@
 
 # Docker : surcharges locales
 /compose.override.yaml
+
+###> symfony/framework-bundle ###
+/config/secrets/prod/prod.decrypt.private.php
+###< symfony/framework-bundle ###
+
+###> symfony/asset-mapper ###
+/assets/vendor/
+###< symfony/asset-mapper ###
