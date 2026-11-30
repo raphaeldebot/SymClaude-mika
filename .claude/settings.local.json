@@ -5,7 +5,8 @@
       "PowerShell(wsl -e git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current; wsl -e ls /home/webdev/TP-WEB2026-Symfony-With-Claude/documentation-dev)",
       "PowerShell(wsl -e sh -c 'cd /home/webdev/TP-WEB2026-Symfony-With-Claude && git branch --show-current && ls -la && ls -la .claude .claude/agents documentation-dev docs 2>&1; ls .cursor .cursorrules .github .codex .gemini GEMINI.md 2>&1')",
       "PowerShell(wsl -e sh -c 'cd /home/webdev/TP-WEB2026-Symfony-With-Claude && for f in README.md RESUME.md PLAN.md .claude/models.md documentation-dev/_modele.md documentation-dev/2026-11-30_14-50_Amelioration-CLAUDE-md.md .claude/agents/verificateur.md; do echo \"=== $f\"; cat \"$f\"; done; git log --oneline -10')",
-      "PowerShell(wsl -e sh -c 'date +%Y-%m-%d_%H-%M; git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current; ls /home/webdev/TP-WEB2026-Symfony-With-Claude/documentation-dev')"
+      "PowerShell(wsl -e sh -c 'date +%Y-%m-%d_%H-%M; git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current; ls /home/webdev/TP-WEB2026-Symfony-With-Claude/documentation-dev')",
+      "Bash(timeout 115 sh -c 'until grep -q \"STATUS\\\\|rror\" \"C:\\\\Users\\\\WEBDEV\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\a0ff54a53433df37\\\\a8d330b5-bc4d-4f4d-aee2-ebbf4eaed3f7\\\\tasks\\\\blcramzyv.output\"; do sleep 3; done'; cat \"C:\\\\Users\\\\WEBDEV\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\a0ff54a53433df37\\\\a8d330b5-bc4d-4f4d-aee2-ebbf4eaed3f7\\\\tasks\\\\blcramzyv.output\")"
     ]
   }
 }
