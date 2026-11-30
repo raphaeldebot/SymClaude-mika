@@ -18,10 +18,10 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [ ] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`).
+- [x] Choisir la **famille d'instruments** : les **pipeaux** (fait le 2026-11-30).
 - [ ] Définir le **public cible**.
 - [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
+- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions ») — famille d'instruments reportée ; public cible et langues à reporter une fois tranchés.
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
@@ -61,7 +61,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
 - [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `User`, `Product` (et éventuellement une catégorie / un type d'instrument, à décider), `Order`, `OrderItem`.
+- [ ] Entités prévues : `User`, `Product` (et éventuellement une catégorie / un type de pipeau, à décider), `Order`, `OrderItem`.
 - [ ] Règles à respecter (CLAUDE.md §4.1) :
   - UUIDv7 pour `Product`, `Order`, `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
@@ -74,7 +74,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes pour la famille d'instruments choisie.
+- [ ] Factories Foundry pour chaque entité, avec des données réalistes de pipeaux (famille choisie à l'étape 0).
 - [ ] Story de démo + `doctrine:fixtures:load -n`.
 - [ ] Quelques images de démo dans `public/uploads/products/`.
 

@@ -6,12 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 1. Contexte et Objectif du Projet
 
-Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) de **pipeaux** (famille d'instruments choisie ; sous-types à décider, ne pas les inventer), construite avec **Symfony 7.4 LTS**.
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
 **État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2.1, §3, §4 et §5 décrivent la stack et l'architecture **cibles** (le squelette Symfony et `compose.yaml` ne sont pas encore créés) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+
+**Sources :** exigences dans `Cahier des charges — TP-WEB2026 Symfony With Claude.md` ; étapes de réalisation (avec agent attitré par étape) dans `PLAN.md`.
 
 ---
 
@@ -29,9 +31,16 @@ Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin
 - **Back-office :** `EasyAdminBundle` 5.
 - **Données de démo :** `doctrine/doctrine-fixtures-bundle` + `zenstruck/foundry` (factories), en dépendances `--dev`.
 
+### 2.3 Poste de travail (Windows 11 + WSL)
+Le dépôt vit dans WSL (`/home/webdev/TP-WEB2026-Symfony-With-Claude`) et Claude Code y accède depuis Windows via `\\wsl.localhost\Ubuntu\...`. Pièges :
+- **Git depuis Windows échoue** (*dubious ownership*). Passer par WSL, depuis l'outil PowerShell : `wsl -e git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current`. Depuis Git Bash, préfixer par `MSYS_NO_PATHCONV=1` (sinon le chemin est réécrit en `C:/Program Files/Git/...`).
+- **Même chose pour `docker compose`** et `date` (§7) : les lancer dans WSL, à la racine du projet (`wsl -e sh -c 'cd /home/webdev/TP-WEB2026-Symfony-With-Claude && docker compose ...'`).
+- Les commandes du §3 enchaînées par `&&` ne fonctionnent pas en PowerShell 5.1 : les exécuter via `wsl -e sh -c '...'`.
+- PowerShell 5.1 retire les `"` internes passés à `wsl -e sh -c '...'` (ex. : `cat "$f"` dans une boucle → `Syntax error`) : éviter les guillemets doubles dans ces commandes (ou passer par un script) ; pour lire des fichiers, utiliser Read/Grep/Glob ou Git Bash sur le chemin UNC (`//wsl.localhost/Ubuntu/...`).
+
 ---
 
-## 3. Commandes Utiles (Référence Agent — Exécution via le conteneur `php`)
+## 3. Commandes Utiles (Référence Agent — Exécution via le conteneur `php`, une fois la stack créée)
 Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exécutées **à l'intérieur du conteneur `php`** (`docker compose exec php ...`) :
 
 - **Démarrer la stack Docker :** `docker compose up -d --build`
