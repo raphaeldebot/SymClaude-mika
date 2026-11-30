@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 1. Contexte et Objectif du Projet
 
-Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) de **pipeaux** (famille d'instruments choisie ; sous-types à décider, ne pas les inventer), construite avec **Symfony 7.4 LTS**.
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
@@ -36,6 +36,7 @@ Le dépôt vit dans WSL (`/home/webdev/TP-WEB2026-Symfony-With-Claude`) et Claud
 - **Git depuis Windows échoue** (*dubious ownership*). Passer par WSL, depuis l'outil PowerShell : `wsl -e git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current`. Depuis Git Bash, préfixer par `MSYS_NO_PATHCONV=1` (sinon le chemin est réécrit en `C:/Program Files/Git/...`).
 - **Même chose pour `docker compose`** et `date` (§7) : les lancer dans WSL, à la racine du projet (`wsl -e sh -c 'cd /home/webdev/TP-WEB2026-Symfony-With-Claude && docker compose ...'`).
 - Les commandes du §3 enchaînées par `&&` ne fonctionnent pas en PowerShell 5.1 : les exécuter via `wsl -e sh -c '...'`.
+- PowerShell 5.1 retire les `"` internes passés à `wsl -e sh -c '...'` (ex. : `cat "$f"` dans une boucle → `Syntax error`) : éviter les guillemets doubles dans ces commandes (ou passer par un script) ; pour lire des fichiers, utiliser Read/Grep/Glob ou Git Bash sur le chemin UNC (`//wsl.localhost/Ubuntu/...`).
 
 ---
 
