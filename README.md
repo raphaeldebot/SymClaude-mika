@@ -26,9 +26,9 @@ Les pipeaux.
 **Objectif** : Présentation d'une famille d'instruments de musique : les pipeaux. Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
-**Public cible** : Passionnés de musique et [VOTRE CHOIX].
+**Public cible** : Passionnés de musique et collectionneurs.
 
-**Langue du projet** : Ce projet se fait entièrement en français : code (commentaires, messages de validation, noms de commits), documentation, et échanges. Par contre, il sera dans un second temps mis en dans des langues étrangères [anglais, Espagnol etc... ou  VOS CHOIX]
+**Langue du projet** : Ce projet se fait entièrement en français : code (commentaires, messages de validation, noms de commits), documentation, et échanges. Par contre, il sera dans un second temps traduit en anglais, en allemand et en néerlandais.
 
 **Stack** : Symfony 7.4 LTS --webapp | PHP 8.5 | MariaDB 11.4 | Docker en development | ImportMap | AssetMapper | Symfony UX.
 
