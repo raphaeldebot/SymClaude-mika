@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wsl -e git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current; wsl -e date +%Y-%m-%d_%H-%M; wsl -e ls /home/webdev/TP-WEB2026-Symfony-With-Claude/documentation-dev)",
+      "PowerShell(wsl -e git -C /home/webdev/TP-WEB2026-Symfony-With-Claude branch --show-current; wsl -e ls /home/webdev/TP-WEB2026-Symfony-With-Claude/documentation-dev)"
+    ]
+  }
+}
