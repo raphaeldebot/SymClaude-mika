@@ -19,9 +19,9 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
 - [x] Choisir la **famille d'instruments** : les **pipeaux** (fait le 2026-11-30).
-- [ ] Définir le **public cible**.
-- [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions ») — famille d'instruments reportée ; public cible et langues à reporter une fois tranchés.
+- [x] Définir le **public cible** : passionnés de musique et **collectionneurs** (fait le 2026-11-30).
+- [x] Lister les **langues étrangères** de la future traduction : **anglais, allemand, néerlandais** (fait le 2026-11-30).
+- [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions ») et dans le `README.md` (fait le 2026-11-30).
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
