@@ -19,3 +19,6 @@
 # PHPUnit
 /.phpunit.cache/
 /phpunit.xml
+
+# Docker : surcharges locales
+/compose.override.yaml
