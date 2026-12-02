@@ -1,0 +1,272 @@
+# Schéma de la base de données
+
+Modèle de données cible de la boutique (étape 4 de `PLAN.md`). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md) et [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md).
+
+- **SGBD :** MariaDB 11.4 (`utf8mb4`), Doctrine ORM 3.8 / DBAL 4.
+- **Schéma piloté par les migrations uniquement** (`make:migration` puis `doctrine:migrations:migrate`), jamais `doctrine:schema:update --force`.
+- **Nommage SQL :** stratégie `underscore` de Doctrine (`priceInCents` → `price_in_cents`).
+
+## Règles transverses
+
+| Règle | Application |
+| --- | --- |
+| Identifiants | **UUIDv7 pour toutes les entités** (`Category`, `Product`, `User`, `Order`, `OrderItem`). Type Doctrine `uuid` (Symfony Bridge) → `BINARY(16)` sur MariaDB (DBAL 4 n'y expose pas de type UUID natif). Propriété PHP typée `Symfony\Component\Uid\Uuid`, générée dans le constructeur par `Uuid::v7()` (pas de `GeneratedValue`) : l'identifiant existe avant le `flush`. |
+| Montants | `int` en **centimes**, colonne `INT UNSIGNED`. **Aucun `float`, aucun `decimal`.** Devise unique : euro (TTC, voir « Questions ouvertes »). |
+| Dates | `datetime_immutable` (`DATETIME` SQL), propriétés `\DateTimeImmutable`. |
+| Images | Seul le nom de fichier est stocké (`VARCHAR(255)`), fichiers dans `public/uploads/products/` (mapping Vich `products`). |
+| Textes traduisibles | Colonnes simples en français pour l'instant (`name`, `description`) ; aucun libellé d'état stocké en base (voir ADR 0001, « Traductions »). |
+
+## Diagramme
+
+```mermaid
+erDiagram
+    CATEGORY ||--o{ PRODUCT : "classe"
+    PRODUCT |o--o{ ORDER_ITEM : "référencé par (SET NULL)"
+    USER ||--o{ CUSTOMER_ORDER : "passe"
+    CUSTOMER_ORDER ||--|{ ORDER_ITEM : "contient (CASCADE)"
+
+    CATEGORY {
+        binary16 id PK "UUIDv7"
+        varchar100 name UK
+        varchar120 slug UK
+        text description "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    PRODUCT {
+        binary16 id PK "UUIDv7"
+        binary16 category_id FK "NOT NULL, RESTRICT"
+        varchar150 name
+        text description
+        int_unsigned price_in_cents
+        int_unsigned stock
+        tinyint is_active
+        varchar255 image_filename "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    USER {
+        binary16 id PK "UUIDv7"
+        varchar180 email UK
+        json roles
+        varchar255 password
+        varchar100 first_name
+        varchar100 last_name
+        datetime created_at
+    }
+    CUSTOMER_ORDER {
+        binary16 id PK "UUIDv7"
+        binary16 user_id FK "NOT NULL, RESTRICT"
+        varchar20 status "OrderStatus"
+        varchar180 customer_email "snapshot"
+        int_unsigned total_in_cents
+        datetime created_at
+        datetime updated_at
+    }
+    ORDER_ITEM {
+        binary16 id PK "UUIDv7"
+        binary16 order_id FK "NOT NULL, CASCADE"
+        binary16 product_id FK "nullable, SET NULL"
+        varchar150 product_name "snapshot"
+        varchar255 product_image "snapshot, nullable"
+        int_unsigned unit_price_in_cents "snapshot"
+        int_unsigned quantity
+    }
+```
+
+## Entités
+
+### `App\Entity\Category` — table `category`
+
+Catégorie extensible, gérée dans EasyAdmin : l'ajout d'une catégorie est une simple ligne en base, **sans migration**. Seule catégorie connue à ce jour : « Ocarina » (les autres seront ajoutées par l'utilisateur — ne pas en inventer).
+
+| Propriété | Type Doctrine | SQL | Null | Contraintes / remarques |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | `BINARY(16)` PK | non | UUIDv7 généré dans le constructeur. |
+| `name` | `string(100)` | `VARCHAR(100)` | non | Unique. `NotBlank`, `Length(max: 100)`, `UniqueEntity`. |
+| `slug` | `string(120)` | `VARCHAR(120)` | non | Unique. `Regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')`, `Length(max: 120)`, `UniqueEntity`. Calculé depuis `name` à la création s'il est vide (`AsciiSlugger`), **jamais recalculé ensuite** (URL stables). |
+| `description` | `text` | `LONGTEXT` | oui | Texte de présentation de la catégorie. |
+| `products` | `OneToMany` → `Product` | — | — | Côté inverse (`mappedBy: 'category'`), aucune cascade. |
+| `createdAt` | `datetime_immutable` | `DATETIME` | non | Fixé dans le constructeur. |
+| `updatedAt` | `datetime_immutable` | `DATETIME` | non | Mis à jour par callback `PreUpdate`. |
+
+Index : `UNIQ_category_name (name)`, `UNIQ_category_slug (slug)`.
+
+### `App\Entity\Product` — table `product`
+
+| Propriété | Type Doctrine | SQL | Null | Contraintes / remarques |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | `BINARY(16)` PK | non | UUIDv7 ; utilisé dans les URL publiques (`/produit/{id}`, `Requirement::UUID_V7`). |
+| `category` | `ManyToOne` → `Category` | `category_id BINARY(16)` FK | non | `inversedBy: 'products'`, `JoinColumn(nullable: false, onDelete: 'RESTRICT')` : une catégorie qui contient des produits ne peut pas être supprimée. `NotNull`. |
+| `name` | `string(150)` | `VARCHAR(150)` | non | `NotBlank`, `Length(max: 150)`. Non unique (deux modèles peuvent porter le même nom). |
+| `description` | `text` | `LONGTEXT` | non | `NotBlank`. |
+| `priceInCents` | `integer` (`unsigned`) | `INT UNSIGNED` | non | Prix **TTC** en centimes. `Positive`, `LessThanOrEqual(10_000_000)` (100 000 €, garde-fou de saisie). |
+| `stock` | `integer` (`unsigned`, `default 0`) | `INT UNSIGNED` | non | `PositiveOrZero`. `UNSIGNED` = filet de sécurité SQL (mode strict MariaDB : une décrémentation sous zéro échoue). |
+| `active` | `boolean` (`default true`) | `TINYINT(1)` (`is_active`) | non | Masque le produit du catalogue sans le supprimer (préférer la désactivation à la suppression). |
+| `imageFile` | *non mappé* (`?File`) | — | — | `#[Vich\UploadableField(mapping: 'products', fileNameProperty: 'imageFilename')]` (namespace `Vich\UploaderBundle\Mapping\Attribute` en Vich 3). `Image(maxSize: '2M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])`. Son setter met à jour `updatedAt` (sinon Vich ne détecte pas le changement). |
+| `imageFilename` | `string(255)` | `VARCHAR(255)` | oui | Nom de fichier seul, jamais de BLOB. Null = produit sans image (gabarit avec image de remplacement). |
+| `createdAt` | `datetime_immutable` | `DATETIME` | non | Constructeur. |
+| `updatedAt` | `datetime_immutable` | `DATETIME` | non | `PreUpdate` + setter de `imageFile`. |
+
+Classe annotée `#[Vich\Uploadable]` et `#[ORM\HasLifecycleCallbacks]`.
+
+Index : `IDX_product_category (category_id)` (créé par la FK), `IDX_product_active_created (is_active, created_at)` pour la liste du catalogue (produits actifs, les plus récents d'abord).
+
+### `App\Entity\User` — table `user`
+
+| Propriété | Type Doctrine | SQL | Null | Contraintes / remarques |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | `BINARY(16)` PK | non | UUIDv7. |
+| `email` | `string(180)` | `VARCHAR(180)` | non | Unique, identifiant de connexion. `NotBlank`, `Email`, `Length(max: 180)`, `UniqueEntity`. Normalisé en minuscules dans le setter. |
+| `roles` | `json` | `JSON` (`LONGTEXT` + `CHECK json_valid` sur MariaDB) | non | `ROLE_USER` toujours ajouté par `getRoles()`. |
+| `password` | `string(255)` | `VARCHAR(255)` | non | Hash uniquement (hacheur `auto`). Le mot de passe en clair n'est jamais mappé. |
+| `firstName` | `string(100)` | `VARCHAR(100)` | non | `NotBlank`, `Length(max: 100)`. |
+| `lastName` | `string(100)` | `VARCHAR(100)` | non | `NotBlank`, `Length(max: 100)`. |
+| `orders` | `OneToMany` → `Order` | — | — | Côté inverse, aucune cascade. |
+| `createdAt` | `datetime_immutable` | `DATETIME` | non | Constructeur. |
+
+Implémente `UserInterface` et `PasswordAuthenticatedUserInterface` ; `getUserIdentifier()` renvoie l'email. Le repository implémente `PasswordUpgraderInterface`.
+
+Index : `UNIQ_user_email (email)`.
+
+### `App\Entity\Order` — table `customer_order`
+
+`ORDER` est un mot réservé SQL : la table s'appelle `customer_order` (`#[ORM\Table(name: 'customer_order')]`), la classe reste `Order`.
+
+| Propriété | Type Doctrine | SQL | Null | Contraintes / remarques |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | `BINARY(16)` PK | non | UUIDv7 ; sert aussi de référence affichée (forme courte possible à l'affichage, sans colonne dédiée). |
+| `user` | `ManyToOne` → `User` | `user_id BINARY(16)` FK | non | `inversedBy: 'orders'`, `JoinColumn(nullable: false, onDelete: 'RESTRICT')` : l'historique comptable n'est pas supprimé avec le compte. |
+| `status` | `string(20)`, `enumType: OrderStatus::class` | `VARCHAR(20)` | non | **Marking du workflow `order_process`.** Initialisé à `OrderStatus::Cart` dans le constructeur ; ensuite modifié **uniquement** par le workflow (voir plus bas). |
+| `customerEmail` | `string(180)` | `VARCHAR(180)` | non | Copie de l'email du client au moment de la commande (destinataire de la confirmation, historique stable même si le compte change d'email). |
+| `items` | `OneToMany` → `OrderItem` | — | — | `mappedBy: 'order'`, `cascade: ['persist']`, **pas** d'`orphanRemoval` (les lignes ne sont jamais retirées). |
+| `totalInCents` | `integer` (`unsigned`) | `INT UNSIGNED` | non | Total TTC en centimes, recalculé par `addItem()` ; invariant : `totalInCents === Σ(unitPriceInCents × quantity)`. |
+| `createdAt` | `datetime_immutable` | `DATETIME` | non | Constructeur. |
+| `updatedAt` | `datetime_immutable` | `DATETIME` | non | `PreUpdate` (donc à chaque transition persistée). |
+
+Comportement de l'agrégat :
+
+- `__construct(User $user)` : génère l'UUID, copie `customerEmail`, `status = OrderStatus::Cart`, `totalInCents = 0`, dates.
+- `addItem(Product $product, int $quantity): OrderItem` : crée la ligne par snapshot (`OrderItem` ci-dessous) et recalcule le total. Lève une `\LogicException` si la commande n'est plus en `cart`, si `quantity < 1` ou si le produit figure déjà dans la commande (le `CartService` agrège les quantités en amont).
+- `getStatus(): OrderStatus` ; `setStatus(OrderStatus $status, array $context = []): void` **réservé au marking store** (PHPDoc `@internal`, voir ADR 0002) — interdit partout ailleurs.
+
+Index : `IDX_order_user_created (user_id, created_at)` (« mes commandes »), `IDX_order_status (status)` (filtres du back-office).
+
+### `App\Entity\OrderItem` — table `order_item`
+
+Ligne de commande = **archive immuable** : toutes les valeurs sont fixées dans le constructeur, aucune méthode de modification.
+
+| Propriété | Type Doctrine | SQL | Null | Contraintes / remarques |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | `BINARY(16)` PK | non | UUIDv7. |
+| `order` | `ManyToOne` → `Order` | `order_id BINARY(16)` FK | non | `inversedBy: 'items'`, `JoinColumn(nullable: false, onDelete: 'CASCADE')`. |
+| `product` | `ManyToOne` → `Product` | `product_id BINARY(16)` FK | oui | `JoinColumn(nullable: true, onDelete: 'SET NULL')` : lien conservé pour la décrémentation du stock et les statistiques ; la ligne survit à la suppression du produit grâce au snapshot. |
+| `productName` | `string(150)` | `VARCHAR(150)` | non | **Snapshot** de `Product::name`. |
+| `productImage` | `string(255)` | `VARCHAR(255)` | oui | **Snapshot** de `Product::imageFilename` (le fichier est conservé, voir « Images et snapshot »). |
+| `unitPriceInCents` | `integer` (`unsigned`) | `INT UNSIGNED` | non | **Snapshot** de `Product::priceInCents`. |
+| `quantity` | `integer` (`unsigned`) | `INT UNSIGNED` | non | `≥ 1` (contrôlé dans le constructeur). |
+
+- Constructeur interne appelé par `Order::addItem()` : `new OrderItem(Order $order, Product $product, int $quantity)` lit le produit **une seule fois** et copie nom, image et prix.
+- `getLineTotalInCents(): int` = `unitPriceInCents * quantity` (calculé, non stocké).
+- Propriétés déclarées `readonly` (Doctrine 3 hydrate les propriétés `readonly`) ; la classe n'est pas `final` (proxies Doctrine).
+
+Index : `UNIQ_order_item_order_product (order_id, product_id)` — un produit au plus une fois par commande (MariaDB accepte plusieurs `NULL` dans un index unique, donc les lignes dont le produit a été supprimé ne gênent pas).
+
+## Relations et suppressions
+
+| Relation | Côté propriétaire | `ON DELETE` | Cascade Doctrine | Justification |
+| --- | --- | --- | --- | --- |
+| `Category` 1 — n `Product` | `Product.category` | `RESTRICT` | aucune | Pas de produit orphelin ; vider ou réaffecter la catégorie avant de la supprimer. |
+| `Product` 0..1 — n `OrderItem` | `OrderItem.product` | `SET NULL` | aucune | L'historique des commandes ne dépend pas du catalogue. |
+| `User` 1 — n `Order` | `Order.user` | `RESTRICT` | aucune | Conservation de l'historique des commandes. |
+| `Order` 1 — n `OrderItem` | `OrderItem.order` | `CASCADE` | `persist` | Les lignes n'existent pas sans leur commande. |
+
+## Images et snapshot
+
+Le snapshot `OrderItem.productImage` stocke un nom de fichier : si Vich supprimait l'ancien fichier lors d'un remplacement ou d'une suppression de produit, l'image des commandes passées deviendrait introuvable. Le mapping `products` est donc configuré avec `delete_on_update: false` et `delete_on_remove: false` ; un nettoyage des fichiers orphelins (référencés ni par `Product` ni par `OrderItem`) pourra être ajouté plus tard sous forme de commande console. Les gabarits doivent prévoir une image de remplacement si le fichier manque.
+
+## Enum `App\Enum\OrderStatus`
+
+`enum OrderStatus: string` — les valeurs sont les noms des places du workflow :
+
+| Cas | Valeur |
+| --- | --- |
+| `Cart` | `cart` |
+| `PendingPayment` | `pending_payment` |
+| `Paid` | `paid` |
+| `Shipped` | `shipped` |
+| `Cancelled` | `cancelled` |
+| `Refunded` | `refunded` |
+
+L'enum implémente `Symfony\Contracts\Translation\TranslatableInterface` : son libellé (« En attente de paiement »…) vient du traducteur (`translations/messages.fr.yaml`, clés `order.status.<valeur>`), jamais de la base — la traduction en/de/nl n'exigera aucune migration. L'enum ne déclare aucune constante (le motif `FQCN::*` du workflow les prendrait pour des places).
+
+## Workflow `order_process` (définition cible)
+
+`config/packages/workflow.yaml` :
+
+```yaml
+framework:
+    workflows:
+        order_process:
+            type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Entity\Order
+            initial_marking: !php/enum App\Enum\OrderStatus::Cart
+            places: 'App\Enum\OrderStatus::*'
+            transitions:
+                checkout:
+                    from: !php/enum App\Enum\OrderStatus::Cart
+                    to: !php/enum App\Enum\OrderStatus::PendingPayment
+                pay:
+                    from: !php/enum App\Enum\OrderStatus::PendingPayment
+                    to: !php/enum App\Enum\OrderStatus::Paid
+                ship:
+                    from: !php/enum App\Enum\OrderStatus::Paid
+                    to: !php/enum App\Enum\OrderStatus::Shipped
+                cancel:
+                    from:
+                        - !php/enum App\Enum\OrderStatus::Cart
+                        - !php/enum App\Enum\OrderStatus::PendingPayment
+                    to: !php/enum App\Enum\OrderStatus::Cancelled
+                refund:
+                    from:
+                        - !php/enum App\Enum\OrderStatus::Paid
+                        - !php/enum App\Enum\OrderStatus::Shipped
+                    to: !php/enum App\Enum\OrderStatus::Refunded
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> cart
+    cart --> pending_payment : checkout
+    pending_payment --> paid : pay
+    paid --> shipped : ship
+    cart --> cancelled : cancel
+    pending_payment --> cancelled : cancel
+    paid --> refunded : refund
+    shipped --> refunded : refund
+    cancelled --> [*]
+    refunded --> [*]
+```
+
+| Transition | Déclencheur prévu | Étape |
+| --- | --- | --- |
+| `checkout` | Validation du checkout : création de la commande depuis le panier (snapshot des lignes) puis passage en attente de paiement, dans **une seule transaction**. | 9 |
+| `pay` | Bouton « Simuler Succès » de `FakePaymentController`, via `PaymentGatewayInterface`. L'événement `workflow.order_process.completed.pay` déclenche la décrémentation du stock et l'email de confirmation. | 10 |
+| *(aucune)* | « Simuler Échec » : la commande **reste** en `pending_payment` (message flash, retour au checkout). | 10 |
+| `cancel` | « Simuler Abandon » (depuis `pending_payment`) ; abandon d'une commande en `cart`. | 10 |
+| `ship` | Back-office (EasyAdmin), expédition simulée. | 11 / plus tard |
+| `refund` | Back-office, remboursement simulé (la remise en stock n'est **pas** automatique — à décider). | plus tard |
+
+Marking store : `MethodMarkingStore` (type `method`, `property: status`). Depuis Symfony 7.4 il prend en charge les `BackedEnum` : en lecture il convertit `getStatus()` en valeur (`->value`), en écriture il détecte le type `OrderStatus` du premier paramètre de `setStatus()` et appelle `OrderStatus::from()`. La colonne `status` reste donc typée enum côté PHP et `VARCHAR(20)` côté SQL.
+
+Vérification : `docker compose exec php php bin/console workflow:dump order_process`.
+
+## Points ouverts (non modélisés volontairement)
+
+Voir la section « Questions pour l'utilisateur » de l'ADR 0001 : adresse de livraison, commandes invitées, TVA, frais de port, caractéristiques propres aux instruments, remise en stock au remboursement. Les ajouts prévus pour les étapes suivantes (`paidAt`, référence de paiement de la passerelle) seront conçus à l'étape 10.
