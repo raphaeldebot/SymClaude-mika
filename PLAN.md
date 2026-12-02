@@ -74,9 +74,9 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes de pipeaux (famille choisie à l'étape 0).
-- [ ] Story de démo + `doctrine:fixtures:load -n`.
-- [ ] Quelques images de démo dans `public/uploads/products/`.
+- [x] Factories Foundry pour chaque entité, avec des données réalistes de pipeaux (famille choisie à l'étape 0) (fait le 2026-12-02 : catégorie Ocarina seule, 12 produits).
+- [x] Story de démo + `doctrine:fixtures:load -n` (comptes `admin@example.com` / `admin` et `client@example.com` / `client`, 6 commandes via le workflow).
+- [x] Quelques images de démo dans `public/uploads/products/` (générées par GD au chargement, non versionnées).
 
 ## Étape 6 — Catalogue (front public)
 
