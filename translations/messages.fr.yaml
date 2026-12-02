@@ -1,0 +1,8 @@
+order:
+    status:
+        cart: Panier
+        pending_payment: En attente de paiement
+        paid: Payée
+        shipped: Expédiée
+        cancelled: Annulée
+        refunded: Remboursée

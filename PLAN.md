@@ -60,15 +60,15 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
-- [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `User`, `Product` (et éventuellement une catégorie / un type de pipeau, à décider), `Order`, `OrderItem`.
-- [ ] Règles à respecter (CLAUDE.md §4.1) :
+- [x] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`) (fait le 2026-12-02 : ADR 0001 et 0002).
+- [x] Entités prévues : `User`, `Product`, `Category` (catégorie extensible), `Order` (table `customer_order`), `OrderItem` (fait le 2026-12-02).
+- [x] Règles à respecter (CLAUDE.md §4.1) :
   - UUIDv7 pour `Product`, `Order`, `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
   - `imageFilename` en `VARCHAR(255)`, jamais de BLOB ;
   - `OrderItem` = snapshot immuable (`productName`, `productImage`, `unitPriceInCents`).
-- [ ] Enum `App\Enum\OrderStatus` (BackedEnum).
-- [ ] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force`.
+- [x] Enum `App\Enum\OrderStatus` (BackedEnum), workflow `order_process` configuré sur l'enum.
+- [x] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force` (`Version20261202091239`, appliquée en dev et en test).
 
 ## Étape 5 — Données de démo
 

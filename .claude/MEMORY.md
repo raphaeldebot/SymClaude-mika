@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 10:01** — Branche `feature/06-modele-donnees`. Étape 4, phase de conception terminée : `architecte` a produit `docs/architecture/database-schema.md` et les ADR 0001 (modèle de données) et 0002 (workflow `order_process` sur l'enum) ; questions de l'ADR tranchées par l'utilisateur (voir « Décisions »). Aucun code encore. Prochaine étape : implémentation selon le plan de `database-schema.md` — `dev-symfony` (enum, entités, repositories, listener de slug, workflow, Vich sans suppression, tests), puis `migrations` (une migration, base de test), puis `verificateur`. Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
+- **2026-12-02 10:14** — Branche `feature/06-modele-donnees`. Étape 4 terminée : entités `Category`, `Product`, `User`, `Order` (`customer_order`), `OrderItem`, enum `OrderStatus`, workflow `order_process`, migration `Version20261202091239` appliquée en dev et en test ; 19 tests verts. Docker : `APP_ENV` n'est plus forcé dans le conteneur `php` (`bin/phpunit` passe directement en test) ; l'utilisateur MariaDB `app` a les droits sur `app\_test%` (script `docker/database/initdb.d/`, joué seulement à la création du volume). Prochaine étape : étape 5 (données de démo, agent `testeur`) — catégories de démo à fournir par l'utilisateur. Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
 
 ## À faire
 
