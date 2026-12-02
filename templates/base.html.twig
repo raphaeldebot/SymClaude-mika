@@ -17,8 +17,7 @@
                 <a class="marque" href="{{ path('app_accueil') }}">{{ nom_boutique }}</a>
                 <nav class="navigation" aria-label="Navigation principale">
                     <a href="{{ path('app_catalogue') }}">Catalogue</a>
-                    {# Emplacement réservé : Panier (étape 8) #}
-                    {% block nav_panier %}{% endblock %}
+                    {% block nav_panier %}<twig:CartCounter />{% endblock %}
                     {% block nav_compte %}
                         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
                             {# Lien « Administration » à ajouter quand la route /admin existera #}

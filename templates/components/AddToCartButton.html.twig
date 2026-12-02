@@ -1,0 +1,22 @@
+{% set produit = this.produit %}
+<div{{ attributes.defaults({class: 'ajout-panier' ~ (compact ? ' ajout-panier-compact' : '')}) }}>
+    {% if produit is null %}
+        <p class="rupture">Produit indisponible.</p>
+    {% elseif this.quantiteMax < 1 %}
+        <button type="button" class="bouton" disabled>Indisponible</button>
+        <p class="rupture">Rupture de stock</p>
+    {% else %}
+        {% if not compact %}
+            <label class="quantite">
+                Quantité
+                <input type="number" min="1" max="{{ this.quantiteMax }}" data-model="quantite" value="{{ quantite }}">
+            </label>
+        {% endif %}
+        <button type="button" class="bouton" data-action="live#action" data-live-action-param="ajouter">
+            Ajouter au panier
+        </button>
+    {% endif %}
+    {% if message %}
+        <p class="{{ succes ? 'flash flash-success' : 'flash flash-error' }}" role="status">{{ message }}</p>
+    {% endif %}
+</div>
