@@ -1,0 +1,33 @@
+{# Panneau « Essayez l'instrument » : notes jouables au clavier / souris / tactile (contrôleur Stimulus « instrument »). #}
+{% set touches = {KeyA: 'Q', KeyS: 'S', KeyD: 'D', KeyF: 'F', KeyG: 'G', KeyH: 'H', KeyJ: 'J', KeyK: 'K'} %}
+<section class="instrument" data-controller="instrument"
+         data-instrument-categorie-value="{{ produit.category.slug }}"
+         data-instrument-nom-value="{{ produit.name }}"
+         data-instrument-id-value="{{ produit.id }}"
+         data-action="keydown@window->instrument#toucheEnfoncee keyup@window->instrument#toucheRelachee blur@window->instrument#toutRelacher visibilitychange@document->instrument#toutRelacher"
+         aria-labelledby="instrument-titre">
+    <h2 id="instrument-titre">Essayez l'instrument</h2>
+    <p class="instrument-aide" data-instrument-target="aide">Appuyez sur Q S D F G H J K ou touchez les trous lumineux.</p>
+
+    <div class="instrument-appel" data-instrument-target="appel" role="status" hidden>
+        <p>Activez le son pour jouer.</p>
+        <button type="button" class="bouton" data-action="instrument#activerSon">Activer le son</button>
+    </div>
+
+    <div class="instrument-trous" role="group" aria-labelledby="instrument-titre">
+        {% for code, lettre in touches %}
+            <button type="button" class="trou" data-instrument-target="pastille"
+                    data-index="{{ loop.index0 }}" data-code="{{ code }}"
+                    aria-label="Jouer la note {{ loop.index }}, touche {{ lettre }}"
+                    data-action="pointerdown->instrument#appuyer pointerenter->instrument#entrer pointerup->instrument#relacherPointeur pointerleave->instrument#relacherPointeur pointercancel->instrument#relacherPointeur click->instrument#activer contextmenu->instrument#bloquer">
+                <span class="trou-lueur" aria-hidden="true"></span>
+                <span class="trou-note" data-instrument-target="nom" aria-hidden="true">{{ loop.index }}</span>
+                <kbd class="trou-touche" data-instrument-target="touche" aria-hidden="true">{{ lettre }}</kbd>
+            </button>
+        {% endfor %}
+    </div>
+
+    <button type="button" class="bouton instrument-melodie" data-instrument-target="melodie" data-action="instrument#ecouterMelodie">
+        &#9835; Écouter la mélodie
+    </button>
+</section>

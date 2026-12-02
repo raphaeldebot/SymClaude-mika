@@ -5,7 +5,7 @@
 {% block body %}
     <h1>Créer un compte</h1>
 
-    {{ form_start(formulaire) }}
+    {{ form_start(formulaire, {attr: {class: 'formulaire'}}) }}
         {{ form_widget(formulaire) }}
         <button type="submit">S'inscrire</button>
     {{ form_end(formulaire) }}

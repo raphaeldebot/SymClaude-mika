@@ -1,0 +1,469 @@
+/* Composants du thème néon : panneaux HUD, cartes, boutons, formulaires, panier. */
+
+/* ---------- Messages flash ---------- */
+.flash {
+    position: relative;
+    margin: 0 0 1rem;
+    padding: .7rem 1rem .7rem 2.6rem;
+    border: 1px solid var(--bordure);
+    border-left: 4px solid var(--cyan);
+    background: rgba(13, 15, 40, .9);
+    color: var(--texte);
+    border-radius: 0 0 10px 0;
+    box-shadow: 0 0 18px rgba(39, 232, 255, .15);
+}
+.flash::before {
+    position: absolute;
+    left: .8rem;
+    top: .62rem;
+    font-weight: 800;
+    color: var(--cyan);
+    content: "\2139";
+}
+.flash-success { border-color: rgba(93, 255, 176, .5); border-left-color: var(--succes); box-shadow: 0 0 18px rgba(93, 255, 176, .18); }
+.flash-success::before { content: "\2713"; color: var(--succes); }
+.flash-error { border-color: rgba(255, 139, 154, .5); border-left-color: var(--alerte); box-shadow: 0 0 18px rgba(255, 139, 154, .2); }
+.flash-error::before { content: "\26A0"; color: var(--alerte); }
+.flash-warning { border-color: rgba(255, 209, 102, .5); border-left-color: var(--avert); box-shadow: 0 0 18px rgba(255, 209, 102, .18); }
+.flash-warning::before { content: "\26A1"; color: var(--avert); }
+
+/* ---------- Statuts, prix ---------- */
+.prix {
+    font-family: var(--police-titre);
+    font-weight: 700;
+    color: var(--or);
+    text-shadow: 0 0 10px rgba(255, 195, 77, .5);
+    white-space: nowrap;
+}
+.rupture { color: var(--alerte); font-weight: 700; }
+.rupture::before { content: "\2715\00a0"; }
+.disponible { color: var(--succes); font-weight: 700; }
+.disponible::before { content: "\25CF\00a0"; }
+
+/* ---------- Filtre de catégories ---------- */
+.categories { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.categories a {
+    display: inline-block;
+    padding: .3rem 1rem;
+    border: 1px solid var(--bordure);
+    background: rgba(13, 15, 40, .8);
+    color: var(--texte);
+    text-decoration: none;
+    font-family: var(--police-titre);
+    font-size: .78rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.categories a:hover { border-color: var(--cyan); color: var(--cyan); }
+.categories a[aria-current="page"] { background: linear-gradient(90deg, var(--magenta), var(--violet)); color: #fff; border-color: transparent; }
+.categories a[aria-current="page"]::before { content: "\25B8\00a0"; }
+
+/* ---------- Grille et cartes produit ---------- */
+.grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 1.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.grille > li { perspective: 900px; min-width: 0; }
+
+.carte {
+    --c: var(--coupe);
+    position: relative;
+    height: 100%;
+    padding: 1px;
+    background: conic-gradient(from var(--angle, 0deg), rgba(39, 232, 255, .55), rgba(255, 63, 216, .55), rgba(255, 195, 77, .55), rgba(39, 232, 255, .55));
+    clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transform-style: preserve-3d;
+    transition: transform .25s ease-out;
+}
+.carte-fond {
+    --c: var(--coupe);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(170deg, #14123a, #0a0c22);
+    clip-path: polygon(0 0, calc(100% - var(--c) + .6px) 0, 100% calc(var(--c) - .6px), 100% 100%, calc(var(--c) - .6px) 100%, 0 calc(100% - var(--c) + .6px));
+}
+/* Balayage lumineux (shine) et halo qui suit le pointeur */
+.carte-fond::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(180px circle at var(--lueur-x, 50%) var(--lueur-y, 0%), rgba(39, 232, 255, .16), transparent 70%);
+    opacity: 0;
+    transition: opacity .3s;
+}
+.carte-fond::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .22), transparent);
+    transform: translateX(-130%) skewX(-18deg);
+}
+.carte:hover .carte-fond::before, .carte:focus-within .carte-fond::before { opacity: 1; }
+
+.carte-lien { display: flex; flex-direction: column; flex: 1; text-decoration: none; color: inherit; }
+.carte-lien:hover { color: inherit; }
+.carte img, .carte .sans-image { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.carte img { transition: transform .6s ease; }
+.carte:hover img { transform: scale(1.07); }
+.carte-corps { display: block; flex: 1; padding: .85rem 1rem .6rem; }
+.carte-corps h2 { font-size: .95rem; margin: 0 0 .5rem; color: #fff; text-shadow: none; }
+.carte .ajout-panier { padding: 0 1rem 1rem; }
+
+.sans-image {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    align-items: center;
+    justify-content: center;
+    background:
+        repeating-linear-gradient(45deg, rgba(39, 232, 255, .07) 0 8px, transparent 8px 16px),
+        linear-gradient(160deg, #1a1650, #0d0f2c);
+    color: var(--discret);
+    font-family: var(--police-titre);
+    font-size: .8rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+.sans-image::before { content: "\25C8"; font-size: 1.8rem; color: var(--cyan); text-shadow: var(--halo-cyan); }
+.miniature.sans-image { font-size: .55rem; gap: .1rem; text-align: center; }
+.miniature.sans-image::before { font-size: 1rem; }
+
+/* ---------- Pagination ---------- */
+.pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem 1.25rem; margin-top: 2.25rem; font-family: var(--police-titre); font-size: .8rem; letter-spacing: .08em; }
+.pagination a {
+    padding: .4rem 1rem;
+    border: 1px solid var(--bordure);
+    text-decoration: none;
+    background: rgba(13, 15, 40, .8);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+.pagination a:hover { border-color: var(--cyan); }
+
+/* ---------- Fiche produit ---------- */
+.fil-ariane { color: var(--discret); font-size: .9rem; margin: 0 0 1.25rem; }
+.fiche { display: grid; gap: 1.75rem; grid-template-columns: minmax(0, 1fr); }
+.fiche-visuel { position: relative; }
+.fiche img { display: block; width: 100%; height: auto; }
+.fiche .prix { font-size: 1.8rem; margin: .25rem 0 1rem; }
+.fiche-infos { min-width: 0; }
+@media (min-width: 720px) {
+    .fiche { grid-template-columns: 1fr 1fr; gap: 2.25rem; }
+}
+
+/* ---------- Boutons ---------- */
+.bouton {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    padding: .65rem 1.35rem;
+    border: 0;
+    background: linear-gradient(135deg, var(--or), var(--or-fonce));
+    color: #1b1200;
+    font-family: var(--police-titre);
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 3px 12px 3px 12px;
+    box-shadow: 0 0 14px rgba(255, 195, 77, .45);
+}
+/* Pas de clip-path ici : il couperait le halo lumineux pulsant */
+.bouton::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .65), transparent);
+    transform: translateX(-160%) skewX(-20deg);
+}
+.bouton:hover { color: #1b1200; filter: brightness(1.12) saturate(1.1); }
+.bouton:active { transform: scale(.95); filter: brightness(.95); }
+.bouton:disabled {
+    background: #2a2d52;
+    color: var(--discret);
+    box-shadow: none;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
+}
+.bouton:disabled::after { display: none; }
+.bouton-secondaire { background: transparent; color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+.bouton.chargement { pointer-events: none; cursor: progress; }
+.bouton.chargement::before {
+    content: "";
+    display: inline-block;
+    width: .8em;
+    height: .8em;
+    margin-right: .5em;
+    vertical-align: -.1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+}
+
+.bouton-rond {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--cyan);
+    border-radius: 50%;
+    background: rgba(39, 232, 255, .08);
+    color: var(--cyan);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--halo-cyan);
+}
+.bouton-rond:hover:not(:disabled) { background: var(--cyan); color: #04101a; }
+.bouton-rond:active:not(:disabled) { transform: scale(.88); }
+.bouton-rond:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+
+.lien-bouton { border: 0; background: none; padding: .25rem 0; font: inherit; color: var(--magenta); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.lien-bouton:hover { color: #fff; text-shadow: var(--halo-magenta); }
+
+/* ---------- Ajout au panier ---------- */
+.ajout-panier { margin: 1rem 0; }
+.ajout-panier-compact { margin: 0; }
+.ajout-panier-compact .bouton { width: 100%; }
+.ajout-panier .flash { margin: .6rem 0 0; padding-top: .45rem; padding-bottom: .45rem; font-size: .9rem; }
+.ajout-panier .flash::before { top: .4rem; }
+.quantite { display: inline-flex; align-items: center; gap: .6rem; margin: 0 1rem .5rem 0; font-family: var(--police-titre); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+.quantite input { width: 5rem; }
+
+/* Compteur du panier */
+.compteur-panier { display: inline-flex; align-items: center; }
+.badge {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: .05em .45em;
+    border-radius: 999px;
+    background: var(--magenta);
+    color: #1a0016;
+    font-family: var(--police-titre);
+    font-size: .75rem;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: var(--halo-magenta);
+}
+
+/* ---------- Panier ---------- */
+.lignes-panier { display: grid; gap: .75rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.ligne-panier {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: .5rem 1rem;
+    align-items: center;
+    padding: .85rem 1rem;
+    border: 1px solid var(--bordure);
+    border-left: 3px solid var(--cyan);
+    background: linear-gradient(160deg, var(--panneau-2), var(--panneau));
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.ligne-panier img, .miniature { width: 72px; height: 72px; object-fit: cover; }
+.ligne-panier img { border: 1px solid var(--bordure); }
+.ligne-infos { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ligne-quantite { display: flex; align-items: center; gap: .6rem; font-family: var(--police-titre); }
+.ligne-total { font-family: var(--police-titre); color: var(--or); text-shadow: 0 0 10px rgba(255, 195, 77, .4); }
+.recap-panier { display: flex; flex-direction: column; align-items: flex-end; gap: .75rem; padding: 1rem; border-top: 1px solid var(--bordure); }
+.recap-panier p { margin: 0; font-size: 1.15rem; text-align: right; }
+.recap-panier .prix { font-size: 1.5rem; }
+.actions-panier { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .75rem 1.5rem; }
+
+@media (min-width: 720px) {
+    .ligne-panier { grid-template-columns: 72px minmax(0, 1fr) auto 110px auto; }
+    .ligne-total { text-align: right; }
+}
+
+/* Pendant un rechargement Live, la zone est légèrement atténuée */
+[data-controller~="live"][busy] { opacity: .85; }
+
+/* ---------- Formulaires ---------- */
+.formulaire, form:not(.form-deconnexion) {
+    max-width: 30rem;
+}
+form:not(.form-deconnexion) { margin: 0 0 1.25rem; padding: 1.25rem; border: 1px solid var(--bordure); background: var(--panneau); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+.ajout-panier form, form.form-deconnexion { padding: 0; border: 0; background: none; clip-path: none; max-width: none; }
+form:not(.form-deconnexion) p, form:not(.form-deconnexion) > div, form:not(.form-deconnexion) > div > div { margin: 0 0 1rem; }
+form:not(.form-deconnexion) label {
+    display: block;
+    margin-bottom: .3rem;
+    font-family: var(--police-titre);
+    font-size: .75rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--cyan);
+}
+form:not(.form-deconnexion) label:has(input[type="checkbox"]) { display: flex; gap: .6rem; align-items: center; text-transform: none; font-family: var(--police-texte); font-size: 1rem; letter-spacing: 0; color: var(--texte); }
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="tel"], select, textarea {
+    width: 100%;
+    padding: .65rem .8rem;
+    border: 1px solid var(--bordure);
+    border-bottom: 2px solid var(--cyan);
+    background: rgba(5, 6, 15, .85);
+    color: var(--texte);
+    font: inherit;
+    caret-color: var(--magenta);
+}
+.quantite input { width: 5rem; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; border-color: var(--or); }
+input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--magenta); }
+input::placeholder { color: var(--discret); opacity: 1; }
+form:not(.form-deconnexion) button[type="submit"] {
+    padding: .7rem 1.5rem;
+    border: 0;
+    background: linear-gradient(135deg, var(--or), var(--or-fonce));
+    color: #1b1200;
+    font-family: var(--police-titre);
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 3px 12px 3px 12px;
+    box-shadow: 0 0 14px rgba(255, 195, 77, .45);
+}
+form:not(.form-deconnexion) button[type="submit"]:hover { filter: brightness(1.12); }
+form:not(.form-deconnexion) button[type="submit"]:active { transform: scale(.96); }
+
+/* Erreurs de formulaire Symfony : glyphe + texte, jamais la couleur seule */
+form ul { margin: 0 0 .5rem; padding: 0; list-style: none; }
+form ul li {
+    margin-bottom: .3rem;
+    padding: .35rem .7rem .35rem 2.1rem;
+    position: relative;
+    border-left: 3px solid var(--alerte);
+    background: rgba(255, 139, 154, .1);
+    color: var(--alerte);
+    font-weight: 600;
+    font-size: .95rem;
+}
+form ul li::before { content: "\26A0"; position: absolute; left: .6rem; }
+form ul + input, form ul ~ div input { border-color: var(--alerte); }
+.form-error, .invalid-feedback { color: var(--alerte); font-weight: 600; }
+
+/* ---------- Compte ---------- */
+dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .5rem 1.5rem;
+    margin: 0 0 1.5rem;
+    padding: 1rem 1.25rem;
+    max-width: 34rem;
+    border: 1px solid var(--bordure);
+    background: var(--panneau);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+dt { font-family: var(--police-titre); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); align-self: center; }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+    dl { grid-template-columns: 1fr; gap: .1rem; }
+    dd { margin-bottom: .6rem; }
+}
+
+/* Focus clavier : le clip-path coupe les anneaux externes, on les rend visibles autrement */
+.categories a:focus-visible, .pagination a:focus-visible { clip-path: none; }
+.carte-lien:focus-visible { outline-offset: -6px; box-shadow: none; }
+.ligne-panier:focus-within { box-shadow: inset 0 0 0 1px var(--or); }
+
+/* ---------- Bouton son (en-tête) ---------- */
+.bouton-son {
+    flex: none;
+    padding: .3rem .55rem;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--discret);
+    background: transparent;
+    border: 1px solid rgba(39, 232, 255, .35);
+    cursor: pointer;
+    transition: color .2s, border-color .2s, box-shadow .2s;
+}
+.bouton-son:hover, .bouton-son:focus-visible { color: var(--cyan); border-color: var(--cyan); }
+.bouton-son[aria-pressed="true"] {
+    color: var(--cyan);
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px rgba(39, 232, 255, .5), inset 0 0 8px rgba(39, 232, 255, .2);
+}
+
+/* ---------- Carte « qui joue » : ondes lumineuses ---------- */
+.carte.joue .carte-fond::before { opacity: 1; }
+
+/* ---------- Panneau « Essayez l'instrument » (fiche produit) ---------- */
+.fiche-colonne { min-width: 0; display: grid; gap: 1.25rem; align-content: start; }
+.instrument {
+    container-type: inline-size;
+    padding: 1rem 1.1rem 1.2rem;
+    background: var(--panneau);
+    border: 1px solid var(--bordure);
+    border-radius: var(--coupe);
+    box-shadow: 0 0 22px rgba(139, 92, 255, .18);
+}
+.instrument h2 { margin-top: 0; }
+.instrument-aide { color: var(--discret); font-size: .92rem; margin: 0 0 .9rem; }
+.instrument-appel {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; justify-content: space-between;
+    margin-bottom: 1rem; padding: .7rem .9rem;
+    border: 1px dashed var(--or); border-radius: 10px; background: rgba(255, 195, 77, .08);
+}
+.instrument-appel[hidden] { display: none; }
+.instrument-appel p { margin: 0; color: var(--or); font-weight: 600; }
+.instrument-trous { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+@container (min-width: 480px) {
+    .instrument-trous { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+.trou {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem;
+    aspect-ratio: 1; min-width: 0; padding: .25rem; cursor: pointer;
+    color: var(--texte); font-family: var(--police-titre);
+    background: radial-gradient(circle at 50% 38%, rgba(39, 232, 255, .22), rgba(10, 12, 34, .95) 70%);
+    border: 2px solid var(--cyan); border-radius: 50%;
+    box-shadow: inset 0 0 10px rgba(39, 232, 255, .25), 0 0 8px rgba(39, 232, 255, .3);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    transition: box-shadow .12s, border-color .12s, background .12s, filter .12s;
+}
+.trou-lueur { position: absolute; inset: 22%; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle, rgba(255, 195, 77, .9), transparent 70%); transition: opacity .12s; }
+.trou-note { position: relative; font-size: clamp(.8rem, 3.4cqw, 1.05rem); font-weight: 700; text-transform: lowercase; }
+.trou-touche { position: relative; font-family: var(--police-texte); font-size: .72rem; line-height: 1; padding: .1rem .35rem; color: var(--discret); border: 1px solid var(--bordure); border-radius: 4px; background: rgba(5, 6, 15, .6); }
+.trou:hover { border-color: var(--magenta); }
+.trou.active {
+    border-color: var(--or); filter: brightness(1.25);
+    background: radial-gradient(circle at 50% 40%, rgba(255, 195, 77, .55), rgba(255, 63, 216, .25) 70%);
+    box-shadow: inset 0 0 14px rgba(255, 195, 77, .6), 0 0 18px rgba(255, 195, 77, .85), 0 0 34px rgba(255, 63, 216, .5);
+}
+.trou.active .trou-lueur { opacity: 1; }
+.note-flottante { position: absolute; left: 50%; top: 0; color: var(--or); font-size: 1.3rem; text-shadow: var(--halo-or); pointer-events: none; }
+.instrument-melodie { margin-top: 1rem; }
+.instrument-melodie.en-cours { box-shadow: var(--halo-magenta); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .trou.active { animation: trou-pulse .5s ease-in-out infinite alternate; }
+    .note-flottante { animation: note-monte 1.2s ease-out forwards; }
+    .instrument-appel.attention { animation: appel-attention .5s ease-in-out 2; }
+}
+@keyframes trou-pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes note-monte {
+    from { opacity: 1; transform: translate(-50%, 0) rotate(-8deg); }
+    to { opacity: 0; transform: translate(-30%, -3.2rem) rotate(12deg); }
+}
+@keyframes appel-attention { 50% { box-shadow: 0 0 18px var(--or); transform: translateX(3px); } }

@@ -10,13 +10,23 @@
 
     <article class="fiche">
         {% set image = vich_uploader_asset(produit, 'imageFile') %}
-        {% if image %}
-            <img src="{{ image|imagine_filter('product_large') }}" alt="{{ produit.name }}">
-        {% else %}
-            <div class="sans-image" style="aspect-ratio: 1">Pas d'image</div>
-        {% endif %}
+        <div class="fiche-colonne">
+        <div class="fiche-visuel" data-controller="son"
+             data-son-categorie-value="{{ produit.category.slug }}"
+             data-son-nom-value="{{ produit.name }}"
+             data-son-id-value="{{ produit.id }}"
+             data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir"
+             tabindex="0" role="group" aria-label="Écouter {{ produit.name }} (si les sons sont activés)">
+            {% if image %}
+                <img src="{{ image|imagine_filter('product_large') }}" alt="{{ produit.name }}">
+            {% else %}
+                <div class="sans-image" style="aspect-ratio: 1">Pas d'image</div>
+            {% endif %}
+        </div>
+        {% include 'catalogue/_instrument.html.twig' %}
+        </div>
 
-        <div>
+        <div class="fiche-infos">
             <h1>{{ produit.name }}</h1>
             <p>Catégorie : <a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">{{ produit.category.name }}</a></p>
             <p class="prix">{{ produit.priceInCents|prix }}</p>

@@ -1,3 +1,3 @@
 <span{{ attributes.defaults({class: 'compteur-panier'}) }}>
-    <a href="{{ path('app_panier') }}">Panier{% if this.nombreArticles > 0 %} <span class="badge" aria-label="{{ this.nombreArticles }} article{{ this.nombreArticles > 1 ? 's' : '' }}">{{ this.nombreArticles }}</span>{% endif %}</a>
+    <a href="{{ path('app_panier') }}">Panier{% if this.nombreArticles > 0 %} <span class="badge" data-controller="pop" aria-label="{{ this.nombreArticles }} article{{ this.nombreArticles > 1 ? 's' : '' }}">{{ this.nombreArticles }}</span>{% endif %}</a>
 </span>
