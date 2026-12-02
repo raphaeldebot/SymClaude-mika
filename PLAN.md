@@ -18,7 +18,7 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [x] Choisir la **famille d'instruments** : les **pipeaux** (fait le 2026-11-30).
+- [x] Choisir la **famille d'instruments** : les **pipeaux** (fait le 2026-11-30), élargie aux **flûtes** le 2026-12-02 (catégories Ocarina et Pipeau, boutique « Les Flûtes Magiques »).
 - [x] Définir le **public cible** : passionnés de musique et **collectionneurs** (fait le 2026-11-30).
 - [x] Lister les **langues étrangères** de la future traduction : **anglais, allemand, néerlandais** (fait le 2026-11-30).
 - [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions ») et dans le `README.md` (fait le 2026-11-30).
@@ -74,7 +74,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [x] Factories Foundry pour chaque entité, avec des données réalistes de pipeaux (famille choisie à l'étape 0) (fait le 2026-12-02 : catégorie Ocarina seule, 12 produits).
+- [x] Factories Foundry pour chaque entité, avec des données réalistes de flûtes (famille choisie à l'étape 0) (fait le 2026-12-02 : catégorie Ocarina, 12 produits ; catégorie Pipeau et 6 produits ajoutés à l'étape intermédiaire « famille flûtes »).
 - [x] Story de démo + `doctrine:fixtures:load -n` (comptes `admin@example.com` / `admin` et `client@example.com` / `client`, 6 commandes via le workflow).
 - [x] Quelques images de démo dans `public/uploads/products/` (générées par GD au chargement, non versionnées).
 

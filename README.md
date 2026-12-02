@@ -6,7 +6,7 @@ Création d'un site d'e-commerce factice sur les instruments de musique pour les
 
 Choix de la famille ou des sortes d'instruments :
 
-Les pipeaux.
+Les flûtes, avec deux catégories pour commencer : les **ocarinas** et les **pipeaux**. Nom de la boutique : **Les Flûtes Magiques**.
 
 ## Liste des commandes claudes
 
@@ -23,7 +23,7 @@ Les pipeaux.
 
 # E-Commerce Sandbox (Symfony 7.4 LTS)
 
-**Objectif** : Présentation d'une famille d'instruments de musique : les pipeaux. Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+**Objectif** : Présentation d'une famille d'instruments de musique : les flûtes (ocarinas et pipeaux). Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
 **Public cible** : Passionnés de musique et collectionneurs.
