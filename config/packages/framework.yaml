@@ -8,6 +8,12 @@ framework:
     #esi: true
     #fragments: true
 
+    rate_limiter:
+        inscription:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '1 hour'
+
 when@test:
     framework:
         test: true

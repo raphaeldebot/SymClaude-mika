@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion · {{ nom_boutique }}{% endblock %}
+
+{% block body %}
+    <h1>Connexion</h1>
+
+    {% if erreur %}
+        <p class="flash flash-error" role="alert">{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_connexion') }}">
+        <p>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="_username" value="{{ dernier_email }}" autocomplete="email" required autofocus>
+        </p>
+        <p>
+            <label for="motdepasse">Mot de passe</label>
+            <input type="password" id="motdepasse" name="_password" autocomplete="current-password" required>
+        </p>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
+        <p>
+            <label><input type="checkbox" name="_remember_me"> Rester connecté</label>
+        </p>
+        <button type="submit">Se connecter</button>
+    </form>
+
+    <p>Pas encore de compte ? <a href="{{ path('app_inscription') }}">Créer un compte</a></p>
+{% endblock %}

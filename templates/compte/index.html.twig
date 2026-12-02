@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte · {{ nom_boutique }}{% endblock %}
+
+{% block body %}
+    <h1>Mon compte</h1>
+
+    <dl>
+        <dt>Prénom</dt><dd>{{ app.user.firstName }}</dd>
+        <dt>Nom</dt><dd>{{ app.user.lastName }}</dd>
+        <dt>Email</dt><dd>{{ app.user.email }}</dd>
+    </dl>
+
+    <h2>Mes commandes</h2>
+    {# Emplacement réservé : liste des commandes (étape ultérieure) #}
+    <p>L'historique de vos commandes apparaîtra ici.</p>
+{% endblock %}

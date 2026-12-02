@@ -19,8 +19,19 @@
                     <a href="{{ path('app_catalogue') }}">Catalogue</a>
                     {# Emplacement réservé : Panier (étape 8) #}
                     {% block nav_panier %}{% endblock %}
-                    {# Emplacement réservé : Compte (étape ultérieure) #}
-                    {% block nav_compte %}{% endblock %}
+                    {% block nav_compte %}
+                        {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
+                            {# Lien « Administration » à ajouter quand la route /admin existera #}
+                            <a href="{{ path('app_compte') }}">Mon compte</a>
+                            <form method="post" action="{{ path('app_deconnexion') }}" class="form-deconnexion">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                                <button type="submit">Déconnexion</button>
+                            </form>
+                        {% else %}
+                            <a href="{{ path('app_connexion') }}">Connexion</a>
+                            <a href="{{ path('app_inscription') }}">Inscription</a>
+                        {% endif %}
+                    {% endblock %}
                 </nav>
             </div>
         </header>
