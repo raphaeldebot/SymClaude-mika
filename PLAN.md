@@ -49,12 +49,12 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] `vich/uploader-bundle`, `liip/imagine-bundle`
-- [ ] `easycorp/easyadmin-bundle` (v5)
-- [ ] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo`
-- [ ] `symfony/workflow`
-- [ ] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry`
-- [ ] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`).
+- [x] `vich/uploader-bundle`, `liip/imagine-bundle` (fait le 2026-12-02 : 3.0.0 et 2.19.0, config minimale écrite à la main)
+- [x] `easycorp/easyadmin-bundle` (v5) (5.10.4)
+- [x] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo` (3.8.x)
+- [x] `symfony/workflow` (7.4.24 ; `order_process` reste à configurer)
+- [x] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry` (4.3.1 et 2.17.1)
+- [x] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`) (OK le 2026-12-02).
 
 ## Étape 4 — Modèle de données
 
