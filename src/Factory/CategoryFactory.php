@@ -21,8 +21,8 @@ final class CategoryFactory extends PersistentObjectFactory
     protected function defaults(): array
     {
         return [
-            'name' => 'Ocarina',
-            'description' => 'Flûte globulaire en céramique, en bois ou en résine, de la pièce d\'étude à la pièce de collection.',
+            'name' => 'Catégorie '.self::faker()->unique()->numerify('########'),
+            'description' => 'Catégorie de démonstration.',
         ];
     }
 }

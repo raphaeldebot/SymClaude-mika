@@ -20,17 +20,20 @@ final class AppStoryTest extends KernelTestCase
     use Factories;
     use ResetDatabase;
 
-    public function testLaStoryCreeUneSeuleCategorieEtDesDonneesCoherentes(): void
+    public function testLaStoryCreeDeuxCategoriesEtDesDonneesCoherentes(): void
     {
         AppStory::load();
         $em = self::getContainer()->get('doctrine')->getManager();
 
         $categories = $em->getRepository(Category::class)->findAll();
-        self::assertCount(1, $categories, 'Une seule catégorie de démo est attendue.');
-        self::assertSame('Ocarina', $categories[0]->getName());
+        self::assertCount(2, $categories, 'Deux catégories de démo sont attendues (Ocarina, Pipeau).');
+        $noms = array_map(static fn (Category $c): string => $c->getName(), $categories);
+        self::assertEqualsCanonicalizing(['Ocarina', 'Pipeau'], $noms);
 
         $produits = $em->getRepository(Product::class)->findAll();
-        self::assertGreaterThanOrEqual(12, \count($produits), 'Le catalogue de démo doit compter au moins 12 produits.');
+        self::assertCount(18, $produits, 'Le catalogue de démo doit compter 18 produits (12 ocarinas, 6 pipeaux).');
+        $pipeau = $em->getRepository(Category::class)->findOneBy(['slug' => 'pipeau']);
+        self::assertCount(6, $pipeau->getProducts(), 'La catégorie Pipeau doit compter 6 produits.');
         foreach ($produits as $produit) {
             self::assertIsInt($produit->getPriceInCents(), 'Le prix doit être un entier en centimes.');
             self::assertGreaterThan(0, $produit->getPriceInCents());

@@ -76,7 +76,7 @@ final class CatalogueControllerTest extends WebTestCase
     public function testFiltreParCategorie(): void
     {
         $client = static::createClient();
-        $ocarina = CategoryFactory::createOne(['name' => 'Ocarina']);
+        $ocarina = CategoryFactory::createOne(['name' => 'Ocarina', 'slug' => 'ocarina']);
         $autre = CategoryFactory::createOne(['name' => 'Autre famille']);
         ProductFactory::createOne(['name' => 'Produit ocarina', 'category' => $ocarina]);
         ProductFactory::createOne(['name' => 'Produit autre', 'category' => $autre]);

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ categorie ? categorie.name : 'Catalogue' }} · La Boutique des Pipeaux{% endblock %}
+{% block title %}{{ categorie ? categorie.name : 'Catalogue' }} · {{ nom_boutique }}{% endblock %}
 
 {% block body %}
     <h1>{{ categorie ? categorie.name : 'Catalogue' }}</h1>

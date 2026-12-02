@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}La Boutique des Pipeaux{% endblock %}</title>
+        <title>{% block title %}{{ nom_boutique }}{% endblock %}</title>
         <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%2290%22>🎶</text></svg>">
         {% block stylesheets %}{% endblock %}
 
@@ -14,7 +14,7 @@
     <body>
         <header class="entete">
             <div class="conteneur">
-                <a class="marque" href="{{ path('app_accueil') }}">La Boutique des Pipeaux</a>
+                <a class="marque" href="{{ path('app_accueil') }}">{{ nom_boutique }}</a>
                 <nav class="navigation" aria-label="Navigation principale">
                     <a href="{{ path('app_catalogue') }}">Catalogue</a>
                     {# Emplacement réservé : Panier (étape 8) #}
@@ -35,7 +35,7 @@
         </main>
 
         <footer class="pied">
-            <div class="conteneur">&copy; La Boutique des Pipeaux : boutique de démonstration, aucun achat réel.</div>
+            <div class="conteneur">&copy; {{ nom_boutique }} : boutique de démonstration, aucun achat réel.</div>
         </footer>
     </body>
 </html>
