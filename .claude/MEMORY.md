@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 10:22** — Branche `feature/07-donnees-demo`. Étape 5 terminée : factories Foundry (`src/Factory/`), `AppStory` (catégorie Ocarina, 12 produits, 2 comptes de démo, 6 commandes couvrant tous les statuts via le workflow), images de démo générées par GD ; `doctrine:fixtures:load -n` OK ; 21 tests verts ; conteneur prod compile sans Foundry. Rappels étape 4 : `APP_ENV` non forcé dans le conteneur `php` ; droits MariaDB de `app` sur `app\_test%`. Prochaine étape : étape 6 (catalogue, front public). Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
+- **2026-12-02 10:29** — Branche `feature/08-catalogue`. Étape 6 terminée : catalogue public — `/` (redirection), `/catalogue` (9 produits par page, `#[MapQueryString] CatalogueQuery`), `/catalogue/categorie/{slug}`, `/produit/{id}` (UUID, 404 si inactif) ; filtre Twig `|prix` (centimes → « 1 499,00 € », sans float) ; filtres Liip `product_thumb` et `product_large` ; layout et CSS maison (blocs vides `nav_panier`, `nav_compte`, `ajout_panier` réservés aux étapes 7-8). 35 tests verts. Prochaine étape : étape 7 (authentification, `dev-symfony` puis `auditeur-securite`). Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
 
 ## À faire
 
@@ -36,4 +36,6 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - Libellé de la famille d'instruments : « pipeaux » n'est plus exact au sens strict depuis l'ajout de l'ocarina — décider s'il faut le reformuler (README.md, CLAUDE.md, PLAN.md) ou le garder comme nom d'usage.
 - Prénom/nom obligatoires dans `User` : appliqués par défaut, à retirer si l'utilisateur refuse.
+- Nom de la boutique : « La Boutique des Pipeaux » provisoire (`templates/base.html.twig`), lié au libellé de la famille — à confirmer par l'utilisateur.
+- `CategoryFactory` crée « Ocarina » par défaut à chaque appel : dans les tests, plusieurs produits doivent partager une catégorie (`'category' => CategoryFactory::createOne()`), sinon violation d'unicité. Envisager un nom par défaut aléatoire (le garder « Ocarina » seulement dans `AppStory`).
 - Fixtures et subscriber `completed.pay` (étape 10) : les commandes de démo payées/expédiées/remboursées passent par `pay` ; une fois le subscriber en place, recharger les fixtures décrémentera le stock et enverra des emails dans Mailpit — à vérifier à ce moment-là.

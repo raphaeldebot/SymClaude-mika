@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ categorie ? categorie.name : 'Catalogue' }} · La Boutique des Pipeaux{% endblock %}
+
+{% block body %}
+    <h1>{{ categorie ? categorie.name : 'Catalogue' }}</h1>
+
+    {% if categorie and categorie.description %}
+        <p>{{ categorie.description }}</p>
+    {% endif %}
+
+    {% if produits|length > 0 %}
+        <ul class="grille">
+            {% for produit in produits %}
+                <li>
+                    <a class="carte" href="{{ path('app_produit', {id: produit.id}) }}">
+                        {% set image = vich_uploader_asset(produit, 'imageFile') %}
+                        {% if image %}
+                            <img src="{{ image|imagine_filter('product_thumb') }}" alt="{{ produit.name }}" loading="lazy" width="300" height="300">
+                        {% else %}
+                            <span class="sans-image">Pas d'image</span>
+                        {% endif %}
+                        <span class="carte-corps">
+                            <h2>{{ produit.name }}</h2>
+                            <span class="prix">{{ produit.priceInCents|prix }}</span>
+                            {% if produit.stock == 0 %}
+                                <br><span class="rupture">Rupture de stock</span>
+                            {% endif %}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if nbPages > 1 %}
+            {% set route = categorie ? 'app_catalogue_categorie' : 'app_catalogue' %}
+            {% set params = categorie ? {slug: categorie.slug} : {} %}
+            <nav class="pagination" aria-label="Pagination">
+                {% if pageCourante > 1 %}
+                    <a rel="prev" href="{{ path(route, params|merge({page: pageCourante - 1})) }}">&larr; Précédente</a>
+                {% endif %}
+                <span>Page {{ pageCourante }} sur {{ nbPages }}</span>
+                {% if pageCourante < nbPages %}
+                    <a rel="next" href="{{ path(route, params|merge({page: pageCourante + 1})) }}">Suivante &rarr;</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p>Aucun produit à afficher pour le moment.</p>
+    {% endif %}
+{% endblock %}

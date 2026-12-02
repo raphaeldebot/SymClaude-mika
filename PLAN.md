@@ -82,9 +82,9 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Layout Twig de base (AssetMapper, zéro Node.js).
-- [ ] Liste des produits, page détail (URL avec UUID), miniatures LiipImagine.
-- [ ] Contrôleurs maigres : la logique va dans des services / repositories.
+- [x] Layout Twig de base (AssetMapper, zéro Node.js) (fait le 2026-12-02 : CSS maison).
+- [x] Liste des produits, page détail (URL avec UUID), miniatures LiipImagine (pagination, filtre par catégorie, filtres `product_thumb` et `product_large`).
+- [x] Contrôleurs maigres : la logique va dans des services / repositories (`ProductRepository`, extension Twig `|prix`).
 
 ## Étape 7 — Authentification
 

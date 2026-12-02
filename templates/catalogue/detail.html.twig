@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ produit.name }} · La Boutique des Pipeaux{% endblock %}
+
+{% block body %}
+    <p class="fil-ariane">
+        <a href="{{ path('app_catalogue') }}">Catalogue</a> &rsaquo;
+        <a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">{{ produit.category.name }}</a>
+    </p>
+
+    <article class="fiche">
+        {% set image = vich_uploader_asset(produit, 'imageFile') %}
+        {% if image %}
+            <img src="{{ image|imagine_filter('product_large') }}" alt="{{ produit.name }}">
+        {% else %}
+            <div class="sans-image" style="aspect-ratio: 1">Pas d'image</div>
+        {% endif %}
+
+        <div>
+            <h1>{{ produit.name }}</h1>
+            <p>Catégorie : <a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">{{ produit.category.name }}</a></p>
+            <p class="prix">{{ produit.priceInCents|prix }}</p>
+
+            {% if produit.stock > 0 %}
+                <p class="disponible">En stock ({{ produit.stock }} disponible{{ produit.stock > 1 ? 's' : '' }})</p>
+            {% else %}
+                <p class="rupture">Rupture de stock</p>
+            {% endif %}
+
+            {# Emplacement réservé : AddToCartButtonComponent (étape 8) #}
+            {% block ajout_panier %}{% endblock %}
+
+            <h2>Description</h2>
+            <p>{{ produit.description|nl2br }}</p>
+        </div>
+    </article>
+{% endblock %}
