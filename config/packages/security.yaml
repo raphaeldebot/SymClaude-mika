@@ -3,6 +3,9 @@ security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_USER
+
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
         app_user_provider:
@@ -19,16 +22,34 @@ security:
             lazy: true
             provider: app_user_provider
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
+            form_login:
+                login_path: app_connexion
+                check_path: app_connexion
+                enable_csrf: true
+                default_target_path: app_catalogue
+                use_referer: false
+            logout:
+                path: app_deconnexion
+                target: app_catalogue
+                enable_csrf: true
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 1209600
+                signature_properties: ['password', 'email']
+                secure: auto
+                httponly: true
+                samesite: lax
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
 
             # https://symfony.com/doc/current/security/impersonating_user.html
             # switch_user: true
 
     # Note: Only the *first* matching rule is applied
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/compte, roles: ROLE_USER }
 
 when@test:
     security:
@@ -40,3 +61,10 @@ when@test:
                 cost: 4 # Lowest possible value for bcrypt
                 time_cost: 3 # Lowest possible value for argon
                 memory_cost: 10 # Lowest possible value for argon
+
+when@prod:
+    security:
+        firewalls:
+            main:
+                remember_me:
+                    secure: true
