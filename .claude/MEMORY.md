@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 12:13** — Branche `feature/12-design-neon`. Étape intermédiaire « design » terminée : refonte néon cyberpunk (CSS `assets/styles/{base,composants,animations}.css`, polices Orbitron et Exo 2 auto-hébergées, contrôleurs `tilt`, `pop`, `starfield`), illustrations d'instruments dessinées en GD (`src/Factory/IllustrationInstrumentGenerator.php`), son de flûte synthétisé au survol (`assets/lib/flute_synth.js`, bouton son de l'en-tête coupé par défaut), panneau « Essayez l'instrument » sur la fiche produit (8 notes, touches Q S D F G H J K). 68 tests verts ; rendu visuel et sonore à valider par l'utilisateur. Prochaine étape : étape 9 (commande et workflow, `architecte` puis `dev-symfony` puis `testeur`). Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
+- **2026-12-02 13:52** — Branche `feature/12-design-neon`, fusionnée dans `main` (PR #13). Fin de séance. Étapes 0 à 8 terminées, plus les étapes intermédiaires « famille flûtes » et « design » (néon cyberpunk, illustrations GD, son au survol, instrument jouable sur la fiche produit, correctif des notes bloquées). 68 tests verts. **Reprise : revenir aux étapes normales de `PLAN.md`, à commencer par l'étape 9 (commande et workflow `order_process`, `architecte` puis `dev-symfony` puis `testeur`)**, sur une nouvelle branche créée depuis `main` (ex. `feature/13-commande`). Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
 
 ## À faire
 
@@ -36,6 +36,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Points ouverts
 
+- Améliorations proposées, non faites (à reprendre si l'utilisateur le souhaite) : page 404 personnalisée au style néon ; UUID stables pour les produits de démo (les URL `/produit/{id}` changent à chaque `doctrine:fixtures:load`, ce qui donne des 404 sur un onglet resté ouvert).
 - Son : les produits sans registre dans le nom (sopranino, soprano, alto, ténor, basse) partent tous d'un la (440 Hz) ; envisager une note de base par catégorie. Anciennes images de démo restées dans `public/uploads/products/` (ignoré par git) : nettoyage manuel possible.
 - Filtre de catégories dans la liste du catalogue : le style `.categories` existe (refonte design) mais le contrôleur ne fournit pas encore la liste des catégories au template — petit ajout à prévoir.
 - Sécurité, avant préproduction (audit étape 7) : activer HSTS dans nginx (HTTPS), `framework.trusted_proxies` derrière un reverse proxy (sinon la limite par IP devient globale), pool Redis pour `cache.rate_limiter` et store de verrou adapté si plusieurs serveurs, `APP_SECRET` hors `.env.dev`. Améliorations possibles : vérification de l'email à l'inscription, « mot de passe oublié ». Dépréciation Liip à traiter : `liip_imagine.twig.mode: lazy`.
