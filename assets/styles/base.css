@@ -1,0 +1,280 @@
+/*
+ * Fondations du thème « néon spatial » : polices auto-hébergées, palette, reset, mise en page.
+ * Inspiration : HUD de vaisseau, cyberpunk, fantasy néon (aucun élément d'une licence existante).
+ */
+
+/* Polices variables OFL, sous-ensemble latin, servies par AssetMapper (voir assets/fonts/LICENCES.md) */
+@font-face {
+    font-family: "Orbitron";
+    font-style: normal;
+    font-weight: 400 900;
+    font-display: swap;
+    src: url("../fonts/orbitron-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Exo 2";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/exo-2-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+    /* Fonds : bleu nuit vers violet */
+    --fond-0: #05060f;
+    --fond-1: #0a0c22;
+    --fond-2: #160f35;
+    --panneau: rgba(13, 15, 40, .86);
+    --panneau-2: rgba(24, 20, 62, .9);
+
+    /* Textes (contrastes >= 4.5:1 sur les fonds ci-dessus) */
+    --texte: #e8ebff;
+    --discret: #aab0d8;
+
+    /* Accents néon */
+    --cyan: #27e8ff;
+    --magenta: #ff3fd8;
+    --violet: #8b5cff;
+    --or: #ffc34d;
+    --or-fonce: #ff9f1c;
+
+    /* États (toujours accompagnés d'un glyphe et d'un texte) */
+    --succes: #5dffb0;
+    --alerte: #ff8b9a;
+    --avert: #ffd166;
+
+    --bordure: rgba(39, 232, 255, .28);
+    --halo-cyan: 0 0 12px rgba(39, 232, 255, .55);
+    --halo-magenta: 0 0 12px rgba(255, 63, 216, .55);
+    --halo-or: 0 0 14px rgba(255, 195, 77, .55);
+
+    --coupe: 14px;
+    --police-titre: "Orbitron", "Segoe UI", system-ui, sans-serif;
+    --police-texte: "Exo 2", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; scroll-behavior: smooth; }
+
+body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: var(--police-texte);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--texte);
+    background: linear-gradient(180deg, var(--fond-0) 0%, var(--fond-1) 45%, var(--fond-2) 100%) fixed;
+    overflow-x: hidden;
+}
+
+::selection { background: var(--magenta); color: #fff; }
+
+h1, h2, h3 {
+    font-family: var(--police-titre);
+    letter-spacing: .04em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+h1 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.4rem, 5vw, 2.1rem);
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 0 14px rgba(39, 232, 255, .65), 0 0 34px rgba(255, 63, 216, .35);
+}
+h1::before { content: "\25B8\00a0"; color: var(--magenta); text-shadow: var(--halo-magenta); }
+
+h2 { font-size: 1.1rem; color: var(--cyan); text-shadow: 0 0 10px rgba(39, 232, 255, .4); }
+
+a { color: var(--cyan); text-underline-offset: .2em; }
+a:hover { color: #fff; }
+
+/* Focus clavier très visible : anneau néon double */
+:focus-visible {
+    outline: 3px solid var(--or);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(255, 63, 216, .55), 0 0 22px rgba(255, 195, 77, .7);
+    border-radius: 2px;
+}
+
+img { max-width: 100%; }
+
+/* Classe utilitaire : texte réservé aux lecteurs d'écran */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- Fond décoratif (grille holographique, nébuleuse, étoiles) ---------- */
+.fond {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+.fond-nebuleuse {
+    position: absolute;
+    inset: -20%;
+    background:
+        radial-gradient(40% 35% at 20% 25%, rgba(139, 92, 255, .32), transparent 70%),
+        radial-gradient(35% 30% at 80% 20%, rgba(255, 63, 216, .20), transparent 70%),
+        radial-gradient(45% 40% at 60% 85%, rgba(39, 232, 255, .18), transparent 70%);
+}
+.fond-etoiles { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fond-horizon {
+    position: absolute;
+    left: -50%;
+    right: -50%;
+    bottom: 0;
+    height: 55%;
+    perspective: 420px;
+    perspective-origin: 50% 0;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
+    opacity: .55;
+}
+.fond-grille {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 200%;
+    transform-origin: 50% 0;
+    transform: rotateX(62deg) translateY(0);
+    background-image:
+        linear-gradient(rgba(39, 232, 255, .55) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 63, 216, .45) 1px, transparent 1px);
+    background-size: 64px 64px;
+}
+.fond-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 140px;
+    background: linear-gradient(180deg, transparent, rgba(39, 232, 255, .06), transparent);
+}
+/* Fines lignes de scan (très discrètes pour préserver la lisibilité) */
+.fond::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0, rgba(0, 0, 0, .18) 1px, transparent 1px, transparent 3px);
+    opacity: .35;
+}
+
+/* ---------- Mise en page ---------- */
+.conteneur {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+main { flex: 1; padding-top: 1.75rem; padding-bottom: 2.5rem; min-width: 0; }
+
+.discret { color: var(--discret); font-size: .92rem; }
+
+.entete {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(6, 7, 20, .88);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--bordure);
+    box-shadow: 0 6px 26px rgba(39, 232, 255, .1);
+}
+.entete::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), var(--magenta), var(--or), transparent);
+    background-size: 200% 100%;
+}
+.entete .conteneur {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem 1.5rem;
+    padding-top: .75rem;
+    padding-bottom: .75rem;
+}
+
+.marque {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-family: var(--police-titre);
+    font-size: clamp(1rem, 4.6vw, 1.45rem);
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #fff;
+    text-shadow: 0 0 6px var(--cyan), 0 0 18px var(--cyan), 0 0 36px var(--magenta);
+    position: relative;
+}
+.marque-glyphe { color: var(--magenta); text-shadow: var(--halo-magenta); font-size: .9em; }
+.marque:hover { color: #fff; }
+
+.navigation { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.navigation a,
+.navigation button {
+    position: relative;
+    padding: .35rem .1rem;
+    font-family: var(--police-titre);
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--texte);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.navigation a::before { content: "\203A\00a0"; color: var(--cyan); }
+.navigation a::after,
+.navigation button::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    box-shadow: var(--halo-cyan);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+.navigation a:hover, .navigation button:hover { color: var(--cyan); }
+.navigation a[aria-current="page"]::after { transform: scaleX(1); }
+.form-deconnexion { margin: 0; }
+
+.pied {
+    position: relative;
+    border-top: 1px solid var(--bordure);
+    padding: 1.1rem 0;
+    color: var(--discret);
+    font-size: .9rem;
+    text-align: center;
+    background: rgba(5, 6, 15, .7);
+}
+.pied .conteneur::before { content: "\2726\00a0"; color: var(--or); }
+.pied .conteneur::after { content: "\00a0\2726"; color: var(--or); }

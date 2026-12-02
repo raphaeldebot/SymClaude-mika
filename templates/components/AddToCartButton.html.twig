@@ -12,7 +12,7 @@
                 <input type="number" min="1" max="{{ this.quantiteMax }}" data-model="quantite" value="{{ quantite }}">
             </label>
         {% endif %}
-        <button type="button" class="bouton" data-action="live#action" data-live-action-param="ajouter">
+        <button type="button" class="bouton" data-action="live#action" data-live-action-param="ajouter" data-loading="addClass(chargement)">
             Ajouter au panier
         </button>
     {% endif %}

@@ -9,7 +9,7 @@
         <p class="flash flash-error" role="alert">{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>
     {% endif %}
 
-    <form method="post" action="{{ path('app_connexion') }}">
+    <form method="post" action="{{ path('app_connexion') }}" class="formulaire">
         <p>
             <label for="email">Email</label>
             <input type="email" id="email" name="_username" value="{{ dernier_email }}" autocomplete="email" required autofocus>

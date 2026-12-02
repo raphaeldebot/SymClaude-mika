@@ -12,16 +12,24 @@
         {% endblock %}
     </head>
     <body>
+        {# Fond décoratif persistant entre les navigations Turbo (grille, nébuleuse, étoiles) #}
+        <div class="fond" id="fond-decoratif" aria-hidden="true" data-turbo-permanent>
+            <div class="fond-nebuleuse"></div>
+            <canvas class="fond-etoiles" data-controller="starfield"></canvas>
+            <div class="fond-horizon"><div class="fond-grille"></div></div>
+            <div class="fond-scan"></div>
+        </div>
+
         <header class="entete">
             <div class="conteneur">
-                <a class="marque" href="{{ path('app_accueil') }}">{{ nom_boutique }}</a>
+                <a class="marque" href="{{ path('app_accueil') }}"><span class="marque-glyphe" aria-hidden="true">&#9672;</span><span class="marque-texte" data-texte="{{ nom_boutique }}">{{ nom_boutique }}</span></a>
                 <nav class="navigation" aria-label="Navigation principale">
-                    <a href="{{ path('app_catalogue') }}">Catalogue</a>
+                    <a href="{{ path('app_catalogue') }}" aria-current="{{ app.current_route in ['app_catalogue', 'app_catalogue_categorie', 'app_produit'] ? 'page' : 'false' }}">Catalogue</a>
                     {% block nav_panier %}<twig:CartCounter />{% endblock %}
                     {% block nav_compte %}
                         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
                             {# Lien « Administration » à ajouter quand la route /admin existera #}
-                            <a href="{{ path('app_compte') }}">Mon compte</a>
+                            <a href="{{ path('app_compte') }}" aria-current="{{ app.current_route == 'app_compte' ? 'page' : 'false' }}">Mon compte</a>
                             <form method="post" action="{{ path('app_deconnexion') }}" class="form-deconnexion">
                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
                                 <button type="submit">Déconnexion</button>
@@ -32,6 +40,11 @@
                         {% endif %}
                     {% endblock %}
                 </nav>
+                <button type="button" class="bouton-son" data-controller="son-interrupteur"
+                        data-action="click->son-interrupteur#basculer"
+                        aria-pressed="false" aria-label="Activer les sons" title="Activer les sons">
+                    <span class="bouton-son-icone" aria-hidden="true" data-son-interrupteur-target="icone">&#128263;</span>
+                </button>
             </div>
         </header>
 
