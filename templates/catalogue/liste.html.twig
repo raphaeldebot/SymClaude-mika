@@ -13,7 +13,8 @@
         <ul class="grille">
             {% for produit in produits %}
                 <li>
-                    <a class="carte" href="{{ path('app_produit', {id: produit.id}) }}">
+                    <div class="carte">
+                    <a class="carte-lien" href="{{ path('app_produit', {id: produit.id}) }}">
                         {% set image = vich_uploader_asset(produit, 'imageFile') %}
                         {% if image %}
                             <img src="{{ image|imagine_filter('product_thumb') }}" alt="{{ produit.name }}" loading="lazy" width="300" height="300">
@@ -28,6 +29,8 @@
                             {% endif %}
                         </span>
                     </a>
+                    <twig:AddToCartButton produitId="{{ produit.id }}" :compact="true" />
+                    </div>
                 </li>
             {% endfor %}
         </ul>

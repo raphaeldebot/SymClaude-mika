@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Category;
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -56,6 +57,33 @@ class ProductRepository extends ServiceEntityRepository
             ->setParameter('id', Uuid::fromString($id), 'uuid')
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Produits actifs parmi les identifiants donnés (UUID RFC 4122 valides), en une seule requête.
+     *
+     * @param list<string> $ids
+     *
+     * @return list<Product>
+     */
+    public function trouverActifsParIds(array $ids): array
+    {
+        $uuids = [];
+        foreach ($ids as $id) {
+            if (Uuid::isValid($id)) {
+                $uuids[] = Uuid::fromString($id)->toBinary();
+            }
+        }
+        if ([] === $uuids) {
+            return [];
+        }
+
+        return $this->creerQueryBuilderActifs()
+            ->addSelect('c')
+            ->andWhere('p.id IN (:ids)')
+            ->setParameter('ids', $uuids, ArrayParameterType::BINARY)
+            ->getQuery()
+            ->getResult();
     }
 
     private function creerQueryBuilderActifs(): QueryBuilder

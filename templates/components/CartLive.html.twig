@@ -1,0 +1,49 @@
+<div{{ attributes }}>
+    {% for avertissement in this.avertissements %}
+        <p class="flash flash-warning" role="status">{{ avertissement }}</p>
+    {% endfor %}
+
+    {% if this.lignes is empty %}
+        <p>Votre panier est vide.</p>
+        <p><a class="bouton" href="{{ path('app_catalogue') }}">Découvrir le catalogue</a></p>
+    {% else %}
+        <ul class="lignes-panier">
+            {% for ligne in this.lignes %}
+                {% set produit = ligne.produit %}
+                <li class="ligne-panier" data-live-id="ligne-{{ produit.id }}">
+                    {% set image = vich_uploader_asset(produit, 'imageFile') %}
+                    {% if image %}
+                        <img src="{{ image|imagine_filter('product_thumb') }}" alt="{{ produit.name }}" width="80" height="80" loading="lazy">
+                    {% else %}
+                        <span class="sans-image miniature">Pas d'image</span>
+                    {% endif %}
+                    <div class="ligne-infos">
+                        <a href="{{ path('app_produit', {id: produit.id}) }}">{{ produit.name }}</a>
+                        <span class="discret">{{ produit.priceInCents|prix }} l'unité</span>
+                    </div>
+                    <div class="ligne-quantite" role="group" aria-label="Quantité de {{ produit.name }}">
+                        <button type="button" class="bouton-rond" aria-label="Diminuer la quantité"
+                                data-action="live#action" data-live-action-param="decrementer" data-live-id-param="{{ produit.id }}"
+                                {{ ligne.quantite <= 1 ? 'disabled' }}>&minus;</button>
+                        <span>{{ ligne.quantite }}</span>
+                        <button type="button" class="bouton-rond" aria-label="Augmenter la quantité"
+                                data-action="live#action" data-live-action-param="incrementer" data-live-id-param="{{ produit.id }}"
+                                {{ ligne.quantite >= ligne.quantiteMax ? 'disabled' }}>+</button>
+                    </div>
+                    <strong class="ligne-total">{{ ligne.totalEnCentimes|prix }}</strong>
+                    <button type="button" class="lien-bouton" data-action="live#action" data-live-action-param="retirer" data-live-id-param="{{ produit.id }}">Retirer</button>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <div class="recap-panier">
+            <p>Sous-total ({{ this.nombreArticles }} article{{ this.nombreArticles > 1 ? 's' : '' }}) :
+                <strong class="prix">{{ this.sousTotalEnCentimes|prix }}</strong></p>
+            <div class="actions-panier">
+                <button type="button" class="lien-bouton" data-action="live#action" data-live-action-param="vider">Vider le panier</button>
+                {# Étape 9 : remplacer ce bouton inactif par un lien vers la route de commande (checkout). #}
+                <button type="button" class="bouton" disabled title="Disponible prochainement">Passer la commande</button>
+            </div>
+        </div>
+    {% endif %}
+</div>

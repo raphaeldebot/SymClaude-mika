@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-- **2026-12-02 11:31** — Branche `feature/10-authentification`. Étape 7 terminée : `/connexion` (form_login, CSRF stateless, `login_throttling` 5/15 min avec `symfony/lock`), `/deconnexion` (POST + CSRF), `/inscription` (DTO + `PasswordStrength`, limiteur 5/heure/IP → 429, connexion auto), `/compte` (ROLE_USER) ; `/admin` réservé à ROLE_ADMIN (pas encore de page : lien « Administration » à ajouter à l'étape admin) ; temps de réponse constant à la connexion (`ConnexionTempsConstantListener`) ; remember_me 14 jours, décoché par défaut ; en-têtes de sécurité nginx. Audit `auditeur-securite` : 0 critique/élevé, tous les constats corrigés. 48 tests verts. Prochaine étape : étape 8 (panier Symfony UX Live). Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
+- **2026-12-02 11:47** — Branche `feature/11-panier`. Étape 8 terminée : `CartService` (session, `[uuid => int]` seulement, plafond `min(stock, 10)`, purge des produits inactifs avec `avertissements()`, totaux recalculés depuis la base), composants Live `AddToCartButton`, `CartCounter` (en-tête, écoute `panier:modifie`), `CartLive` (page `/panier`) ; panier accessible sans connexion ; bouton « Passer la commande » désactivé (étape 9). 64 tests verts ; clics réels dans un navigateur à confirmer par l'utilisateur. Étape 7 (authentification, audit corrigé) déjà terminée. Prochaine étape : étape 9 (commande et workflow, `architecte` puis `dev-symfony` puis `testeur`). Rappel : si le conteneur `php` voit un dossier vide après un redémarrage de WSL, `docker compose up -d --force-recreate php nginx`.
 
 ## À faire
 

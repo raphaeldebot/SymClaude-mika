@@ -27,8 +27,7 @@
                 <p class="rupture">Rupture de stock</p>
             {% endif %}
 
-            {# Emplacement réservé : AddToCartButtonComponent (étape 8) #}
-            {% block ajout_panier %}{% endblock %}
+            {% block ajout_panier %}<twig:AddToCartButton produitId="{{ produit.id }}" />{% endblock %}
 
             <h2>Description</h2>
             <p>{{ produit.description|nl2br }}</p>
