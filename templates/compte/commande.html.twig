@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande du {{ commande.createdAt|date('d/m/Y') }} · {{ nom_boutique }}{% endblock %}
+
+{% block body %}
+    {% set adresse = commande.shippingAddress %}
+    <p class="fil-ariane"><a href="{{ path('app_compte') }}">Mon compte</a> &rsaquo; <a href="{{ path('app_compte_commandes') }}">Mes commandes</a> &rsaquo; Commande du {{ commande.createdAt|date('d/m/Y') }}</p>
+    <h1>Commande du {{ commande.createdAt|date('d/m/Y à H:i') }}</h1>
+
+    <dl>
+        <dt>Statut</dt><dd>{{ commande.status|trans }}</dd>
+        <dt>Email</dt><dd>{{ commande.customerEmail }}</dd>
+        <dt>Livraison</dt>
+        <dd>
+            {{ adresse.recipientName }}<br>
+            {{ adresse.line1 }}<br>
+            {% if adresse.line2 %}{{ adresse.line2 }}<br>{% endif %}
+            {{ adresse.postalCode }} {{ adresse.city }}<br>
+            {{ adresse.countryCode|nom_pays }}
+        </dd>
+    </dl>
+
+    <h2>Articles</h2>
+    <ul class="lignes-panier">
+        {% for ligne in commande.items %}
+            <li class="ligne-panier" style="--i: {{ loop.index0 }}">
+                {% set image = url_image_snapshot(ligne.productImage) %}
+                {% if image %}
+                    <img src="{{ image|imagine_filter('product_thumb') }}" alt="" width="72" height="72" loading="lazy">
+                {% else %}
+                    <span class="sans-image miniature">Pas d'image</span>
+                {% endif %}
+                <div class="ligne-infos">
+                    <span>{{ ligne.productName }}</span>
+                    <span class="discret">{{ ligne.quantity }} × {{ ligne.unitPriceInCents|prix }}</span>
+                </div>
+                <strong class="ligne-total">{{ ligne.lineTotalInCents|prix }}</strong>
+            </li>
+        {% endfor %}
+    </ul>
+    <div class="recap-panier">
+        <p>Total TTC : <strong class="prix">{{ commande.totalInCents|prix }}</strong></p>
+        {% if commande.status.value == 'pending_payment' %}
+            {# Étape 10 : remplacer ce bouton inactif par le lien vers la page de paiement. #}
+            <button type="button" class="bouton" disabled title="Disponible prochainement">Procéder au paiement</button>
+        {% endif %}
+    </div>
+{% endblock %}
