@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes commandes · {{ nom_boutique }}{% endblock %}
+
+{% block body %}
+    <p class="fil-ariane"><a href="{{ path('app_compte') }}">Mon compte</a> &rsaquo; Mes commandes</p>
+    <h1>Mes commandes</h1>
+
+    {% if commandes|length > 0 %}
+        {% include 'compte/_commandes.html.twig' %}
+
+        {% if nbPages > 1 %}
+            <nav class="pagination" aria-label="Pagination">
+                {% if pageCourante > 1 %}
+                    <a rel="prev" href="{{ path('app_compte_commandes', {page: pageCourante - 1}) }}">&larr; Précédente</a>
+                {% endif %}
+                <span>Page {{ pageCourante }} sur {{ nbPages }}</span>
+                {% if pageCourante < nbPages %}
+                    <a rel="next" href="{{ path('app_compte_commandes', {page: pageCourante + 1}) }}">Suivante &rarr;</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <p>Vous n'avez pas encore passé de commande.</p>
+        <p><a class="bouton" href="{{ path('app_catalogue') }}">Découvrir le catalogue</a></p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande · {{ nom_boutique }}{% endblock %}
+
+{% macro erreurs(erreurs, champ) %}
+    {% if erreurs[champ] is defined %}
+        <ul id="erreur-{{ champ }}" role="alert">
+            {% for message in erreurs[champ] %}<li>{{ message }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+{% endmacro %}
+
+{% block body %}
+    {% import _self as aide %}
+    {% set paysChoisi = (valeurs.pays|default('')) %}
+
+    <h1>Ma commande</h1>
+
+    {% for avertissement in recapitulatif.avertissements %}
+        <p class="flash flash-warning" role="status">{{ avertissement }}</p>
+    {% endfor %}
+    {% if recapitulatif.avertissements is not empty %}
+        <p>Vérifiez le récapitulatif ci-dessous puis confirmez à nouveau votre commande.</p>
+    {% endif %}
+    {% if erreurs is not empty %}
+        <p class="flash flash-error" role="alert">Le formulaire contient des erreurs : corrigez les champs signalés.</p>
+    {% endif %}
+
+    <section aria-labelledby="titre-recap">
+        <h2 id="titre-recap">Récapitulatif</h2>
+        <ul class="lignes-panier">
+            {% for ligne in recapitulatif.lignes %}
+                {% set produit = ligne.produit %}
+                <li class="ligne-panier" style="--i: {{ loop.index0 }}">
+                    {% set image = vich_uploader_asset(produit, 'imageFile') %}
+                    {% if image %}
+                        <img src="{{ image|imagine_filter('product_thumb') }}" alt="" width="72" height="72" loading="lazy">
+                    {% else %}
+                        <span class="sans-image miniature">Pas d'image</span>
+                    {% endif %}
+                    <div class="ligne-infos">
+                        <span>{{ produit.name }}</span>
+                        <span class="discret">{{ ligne.quantite }} × {{ produit.priceInCents|prix }}</span>
+                    </div>
+                    <strong class="ligne-total">{{ ligne.totalEnCentimes|prix }}</strong>
+                </li>
+            {% endfor %}
+        </ul>
+        <div class="recap-panier">
+            <p>Total TTC ({{ recapitulatif.nombreArticles }} article{{ recapitulatif.nombreArticles > 1 ? 's' : '' }}, livraison offerte) :
+                <strong class="prix">{{ recapitulatif.totalEnCentimes|prix }}</strong></p>
+            <p class="discret"><a href="{{ path('app_panier') }}">Modifier mon panier</a></p>
+        </div>
+    </section>
+
+    <section aria-labelledby="titre-livraison">
+        <h2 id="titre-livraison">Adresse de livraison</h2>
+        <form method="post" action="{{ path('app_commande_valider') }}" class="formulaire">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('commande') }}" data-controller="csrf-protection">
+            <input type="hidden" name="empreintePanier" value="{{ recapitulatif.empreinte }}">
+
+            <div>
+                <label for="nomDestinataire">Nom du destinataire</label>
+                {{ aide.erreurs(erreurs, 'nomDestinataire') }}
+                <input type="text" id="nomDestinataire" name="nomDestinataire" value="{{ valeurs.nomDestinataire }}"
+                       maxlength="200" required autocomplete="name"
+                       {{ erreurs.nomDestinataire is defined ? 'aria-invalid="true" aria-describedby="erreur-nomDestinataire"' }}>
+            </div>
+            <div>
+                <label for="ligne1">Adresse (numéro et rue)</label>
+                {{ aide.erreurs(erreurs, 'ligne1') }}
+                <input type="text" id="ligne1" name="ligne1" value="{{ valeurs.ligne1 }}"
+                       maxlength="255" required autocomplete="address-line1"
+                       {{ erreurs.ligne1 is defined ? 'aria-invalid="true" aria-describedby="erreur-ligne1"' }}>
+            </div>
+            <div>
+                <label for="ligne2">Complément d'adresse (facultatif)</label>
+                {{ aide.erreurs(erreurs, 'ligne2') }}
+                <input type="text" id="ligne2" name="ligne2" value="{{ valeurs.ligne2 }}"
+                       maxlength="255" autocomplete="address-line2"
+                       {{ erreurs.ligne2 is defined ? 'aria-invalid="true" aria-describedby="erreur-ligne2"' }}>
+            </div>
+            <div>
+                <label for="codePostal">Code postal</label>
+                {{ aide.erreurs(erreurs, 'codePostal') }}
+                {# Pour la Belgique : 4 chiffres (voir PaysLivraison::motifHtml()) #}
+                <input type="text" id="codePostal" name="codePostal" value="{{ valeurs.codePostal }}"
+                       maxlength="20" required autocomplete="postal-code" inputmode="numeric" pattern="\d{4}"
+                       title="4 chiffres (exemple : 1000)"
+                       {{ erreurs.codePostal is defined ? 'aria-invalid="true" aria-describedby="erreur-codePostal"' }}>
+            </div>
+            <div>
+                <label for="ville">Ville</label>
+                {{ aide.erreurs(erreurs, 'ville') }}
+                <input type="text" id="ville" name="ville" value="{{ valeurs.ville }}"
+                       maxlength="100" required autocomplete="address-level2"
+                       {{ erreurs.ville is defined ? 'aria-invalid="true" aria-describedby="erreur-ville"' }}>
+            </div>
+            <div>
+                <label for="pays">Pays</label>
+                {{ aide.erreurs(erreurs, 'pays') }}
+                <select id="pays" name="pays" required autocomplete="country"
+                        {{ erreurs.pays is defined ? 'aria-invalid="true" aria-describedby="erreur-pays"' }}>
+                    {% for choix in pays %}
+                        <option value="{{ choix.value }}" {{ choix.value == paysChoisi ? 'selected' }}>{{ choix.libelle }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit">Commander avec obligation de paiement</button>
+        </form>
+    </section>
+{% endblock %}

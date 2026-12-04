@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Préfixe public des images de produits (identique au « uri_prefix » du mapping Vich « products »).
+    app.uri_images_produits: '/uploads/products'
 
 services:
     # default configuration for services in *this* file

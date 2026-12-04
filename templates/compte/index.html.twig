@@ -11,7 +11,11 @@
         <dt>Email</dt><dd>{{ app.user.email }}</dd>
     </dl>
 
-    <h2>Mes commandes</h2>
-    {# Emplacement réservé : liste des commandes (étape ultérieure) #}
-    <p>L'historique de vos commandes apparaîtra ici.</p>
+    <h2>Mes dernières commandes</h2>
+    {% if commandes|length > 0 %}
+        {% include 'compte/_commandes.html.twig' %}
+        <p><a href="{{ path('app_compte_commandes') }}">Voir toutes mes commandes</a></p>
+    {% else %}
+        <p>Vous n'avez pas encore passé de commande.</p>
+    {% endif %}
 {% endblock %}

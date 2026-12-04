@@ -1,6 +1,6 @@
 # Schéma de la base de données
 
-Modèle de données cible de la boutique (étape 4 de `PLAN.md`). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md) et [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md).
+Modèle de données cible de la boutique (étape 4 de `PLAN.md`, adresse de livraison ajoutée à l'étape 9). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md), [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md) et [ADR 0003](decisions/0003-tunnel-de-commande.md).
 
 - **SGBD :** MariaDB 11.4 (`utf8mb4`), Doctrine ORM 3.8 / DBAL 4.
 - **Schéma piloté par les migrations uniquement** (`make:migration` puis `doctrine:migrations:migrate`), jamais `doctrine:schema:update --force`.
@@ -59,6 +59,12 @@ erDiagram
         binary16 user_id FK "NOT NULL, RESTRICT"
         varchar20 status "OrderStatus"
         varchar180 customer_email "snapshot"
+        varchar200 shipping_recipient_name "PostalAddress"
+        varchar255 shipping_line1 "PostalAddress"
+        varchar255 shipping_line2 "PostalAddress, nullable"
+        varchar20 shipping_postal_code "PostalAddress"
+        varchar100 shipping_city "PostalAddress"
+        char2 shipping_country_code "PostalAddress, ISO 3166-1"
         int_unsigned total_in_cents
         datetime created_at
         datetime updated_at
@@ -139,6 +145,7 @@ Index : `UNIQ_user_email (email)`.
 | `user` | `ManyToOne` → `User` | `user_id BINARY(16)` FK | non | `inversedBy: 'orders'`, `JoinColumn(nullable: false, onDelete: 'RESTRICT')` : l'historique comptable n'est pas supprimé avec le compte. |
 | `status` | `string(20)`, `enumType: OrderStatus::class` | `VARCHAR(20)` | non | **Marking du workflow `order_process`.** Initialisé à `OrderStatus::Cart` dans le constructeur ; ensuite modifié **uniquement** par le workflow (voir plus bas). |
 | `customerEmail` | `string(180)` | `VARCHAR(180)` | non | Copie de l'email du client au moment de la commande (destinataire de la confirmation, historique stable même si le compte change d'email). |
+| `shippingAddress` | `Embedded(PostalAddress, columnPrefix: 'shipping_')` | colonnes `shipping_*` | voir ci-dessous | Adresse de livraison **copiée** au checkout (snapshot, ADR 0003). Fixée dans le constructeur, aucun setter. |
 | `items` | `OneToMany` → `OrderItem` | — | — | `mappedBy: 'order'`, `cascade: ['persist']`, **pas** d'`orphanRemoval` (les lignes ne sont jamais retirées). |
 | `totalInCents` | `integer` (`unsigned`) | `INT UNSIGNED` | non | Total TTC en centimes, recalculé par `addItem()` ; invariant : `totalInCents === Σ(unitPriceInCents × quantity)`. |
 | `createdAt` | `datetime_immutable` | `DATETIME` | non | Constructeur. |
@@ -146,11 +153,24 @@ Index : `UNIQ_user_email (email)`.
 
 Comportement de l'agrégat :
 
-- `__construct(User $user)` : génère l'UUID, copie `customerEmail`, `status = OrderStatus::Cart`, `totalInCents = 0`, dates.
+- `__construct(User $user, PostalAddress $shippingAddress)` : génère l'UUID, copie `customerEmail`, fixe l'adresse de livraison, `status = OrderStatus::Cart`, `totalInCents = 0`, dates.
 - `addItem(Product $product, int $quantity): OrderItem` : crée la ligne par snapshot (`OrderItem` ci-dessous) et recalcule le total. Lève une `\LogicException` si la commande n'est plus en `cart`, si `quantity < 1` ou si le produit figure déjà dans la commande (le `CartService` agrège les quantités en amont).
 - `getStatus(): OrderStatus` ; `setStatus(OrderStatus $status, array $context = []): void` **réservé au marking store** (PHPDoc `@internal`, voir ADR 0002) — interdit partout ailleurs.
 
 Index : `IDX_order_user_created (user_id, created_at)` (« mes commandes »), `IDX_order_status (status)` (filtres du back-office).
+
+### `App\Entity\PostalAddress` — Embeddable (colonnes `shipping_*` de `customer_order`)
+
+Objet valeur immuable (ADR 0003) : propriétés `readonly`, aucun setter, classe `final` (les Embeddables ne sont pas proxifiés). Le constructeur normalise les valeurs (`trim`, code pays et code postal en majuscules, complément vide → `null`). La validation des saisies est portée par le DTO `App\Dto\ValidationCommande`, pas par l'Embeddable.
+
+| Propriété | Type Doctrine | SQL (`customer_order`) | Null | Remarques |
+| --- | --- | --- | --- | --- |
+| `recipientName` | `string(200)` | `shipping_recipient_name VARCHAR(200)` | non | Nom complet du destinataire (pré-rempli avec prénom + nom du compte, modifiable). |
+| `line1` | `string(255)` | `shipping_line1 VARCHAR(255)` | non | Numéro et voie. |
+| `line2` | `string(255)` | `shipping_line2 VARCHAR(255)` | oui | Complément (bâtiment, étage…). |
+| `postalCode` | `string(20)` | `shipping_postal_code VARCHAR(20)` | non | Chaîne (codes à zéro initial, codes alphanumériques étrangers). Format contrôlé par pays (`PaysLivraison` : 4 chiffres pour la Belgique). |
+| `city` | `string(100)` | `shipping_city VARCHAR(100)` | non | |
+| `countryCode` | `string(2, fixed)` | `shipping_country_code CHAR(2)` | non | ISO 3166-1 alpha-2 ; valeurs admises par l'enum `App\Enum\PaysLivraison` (Belgique seule : code postal à 4 chiffres). Libellé via `Symfony\Component\Intl\Countries`. |
 
 ### `App\Entity\OrderItem` — table `order_item`
 
@@ -256,7 +276,7 @@ stateDiagram-v2
 
 | Transition | Déclencheur prévu | Étape |
 | --- | --- | --- |
-| `checkout` | Validation du checkout : création de la commande depuis le panier (snapshot des lignes) puis passage en attente de paiement, dans **une seule transaction**. | 9 |
+| `checkout` | Validation du checkout (`CommandeService::passer()`) : création de la commande depuis le panier (snapshot des lignes et de l'adresse) puis passage en attente de paiement **avant le flush**, dans **une seule transaction** (ADR 0003). Garde : commande non vide (`CheckoutGuardListener`). | 9 |
 | `pay` | Bouton « Simuler Succès » de `FakePaymentController`, via `PaymentGatewayInterface`. L'événement `workflow.order_process.completed.pay` déclenche la décrémentation du stock et l'email de confirmation. | 10 |
 | *(aucune)* | « Simuler Échec » : la commande **reste** en `pending_payment` (message flash, retour au checkout). | 10 |
 | `cancel` | « Simuler Abandon » (depuis `pending_payment`) ; abandon d'une commande en `cart`. | 10 |
@@ -269,4 +289,4 @@ Vérification : `docker compose exec php php bin/console workflow:dump order_pro
 
 ## Points ouverts (non modélisés volontairement)
 
-Voir la section « Questions pour l'utilisateur » de l'ADR 0001 : adresse de livraison, commandes invitées, TVA, frais de port, caractéristiques propres aux instruments, remise en stock au remboursement. Les ajouts prévus pour les étapes suivantes (`paidAt`, référence de paiement de la passerelle) seront conçus à l'étape 10.
+Questions de l'ADR 0001 tranchées le 2026-12-02 (voir `.claude/MEMORY.md`) : adresse copiée dans `Order` (Embeddable, ci-dessus), compte obligatoire, prix TTC sans ventilation de TVA, sans frais de port, aucune caractéristique d'instrument modélisée, pas de remise en stock automatique au remboursement. Restent ouverts (ADR 0003) : pays livrés (Belgique seule : code postal à 4 chiffres), téléphone du destinataire. Les ajouts prévus pour les étapes suivantes (`paidAt`, référence de paiement de la passerelle) seront conçus à l'étape 10.

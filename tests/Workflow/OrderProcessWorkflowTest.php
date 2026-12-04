@@ -6,6 +6,7 @@ namespace App\Tests\Workflow;
 
 use App\Entity\Category;
 use App\Entity\Order;
+use App\Entity\PostalAddress;
 use App\Entity\Product;
 use App\Entity\User;
 use App\Enum\OrderStatus;
@@ -27,7 +28,7 @@ final class OrderProcessWorkflowTest extends KernelTestCase
     {
         $utilisateur = (new User())->setEmail('c@example.com')->setFirstName('A')->setLastName('B');
         $produit = (new Product())->setCategory(new Category())->setName('Ocarina')->setDescription('d')->setPriceInCents(1000)->setStock(5);
-        $commande = new Order($utilisateur);
+        $commande = new Order($utilisateur, new PostalAddress('Ada Lovelace', '1 rue des Flûtes', null, '1000', 'Bruxelles', 'BE'));
         $commande->addItem($produit, 1);
 
         return $commande;
@@ -75,6 +76,22 @@ final class OrderProcessWorkflowTest extends KernelTestCase
 
         $this->expectException(NotEnabledTransitionException::class);
         $this->workflow()->apply($commande, 'pay');
+    }
+
+    public function testCheckoutRefuseSurUneCommandeVide(): void
+    {
+        self::bootKernel();
+        $utilisateur = (new User())->setEmail('c@example.com')->setFirstName('A')->setLastName('B');
+        $commandeVide = new Order($utilisateur, new PostalAddress('Ada Lovelace', '1 rue des Flûtes', null, '1000', 'Bruxelles', 'BE'));
+
+        self::assertFalse($this->workflow()->can($commandeVide, 'checkout'), 'Une commande vide ne peut pas passer en attente de paiement.');
+        $blocages = $this->workflow()->buildTransitionBlockerList($commandeVide, 'checkout');
+        self::assertFalse($blocages->isEmpty());
+        $messages = array_map(static fn ($blocage): string => $blocage->getMessage(), iterator_to_array($blocages));
+        self::assertContains('La commande ne contient aucun article.', $messages);
+        $codes = array_map(static fn ($blocage): string => $blocage->getCode(), iterator_to_array($blocages));
+        self::assertContains('commande_vide', $codes);
+        self::assertSame(OrderStatus::Cart, $commandeVide->getStatus());
     }
 
     public function testLibellesTraduits(): void

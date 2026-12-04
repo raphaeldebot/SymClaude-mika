@@ -382,6 +382,12 @@ dd { margin: 0; overflow-wrap: anywhere; }
     dd { margin-bottom: .6rem; }
 }
 
+/* ---------- Commandes (liste du compte) ---------- */
+.tableau-commandes { width: 100%; max-width: 46rem; margin: 0 0 1.5rem; border-collapse: collapse; background: var(--panneau); border: 1px solid var(--bordure); }
+.tableau-commandes th, .tableau-commandes td { padding: .65rem .9rem; text-align: left; border-bottom: 1px solid var(--bordure); }
+.tableau-commandes th { font-family: var(--police-titre); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
+.tableau-commandes td.prix { text-align: right; }
+
 /* Focus clavier : le clip-path coupe les anneaux externes, on les rend visibles autrement */
 .categories a:focus-visible, .pagination a:focus-visible { clip-path: none; }
 .carte-lien:focus-visible { outline-offset: -6px; box-shadow: none; }

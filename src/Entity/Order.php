@@ -39,6 +39,10 @@ class Order
     #[ORM\Column(length: 180)]
     private string $customerEmail;
 
+    /** Adresse de livraison copiée au moment de la commande (snapshot, jamais modifiée). */
+    #[ORM\Embedded(class: PostalAddress::class, columnPrefix: 'shipping_')]
+    private PostalAddress $shippingAddress;
+
     /** @var Collection<int, OrderItem> */
     #[ORM\OneToMany(targetEntity: OrderItem::class, mappedBy: 'order', cascade: ['persist'])]
     private Collection $items;
@@ -53,11 +57,12 @@ class Order
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(User $user)
+    public function __construct(User $user, PostalAddress $shippingAddress)
     {
         $this->id = Uuid::v7();
         $this->user = $user;
         $this->customerEmail = $user->getEmail();
+        $this->shippingAddress = $shippingAddress;
         $this->items = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
@@ -91,6 +96,11 @@ class Order
     public function getCustomerEmail(): string
     {
         return $this->customerEmail;
+    }
+
+    public function getShippingAddress(): PostalAddress
+    {
+        return $this->shippingAddress;
     }
 
     /** @return Collection<int, OrderItem> */

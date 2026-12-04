@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Dto\ValidationCommande;
+use App\Entity\User;
+use App\Enum\PaysLivraison;
+use App\Exception\PanierModifieException;
+use App\Exception\PanierVideException;
+use App\Service\CommandeService;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_USER')]
+final class CommandeController extends AbstractController
+{
+    public function __construct(private readonly CommandeService $commandeService)
+    {
+    }
+
+    #[Route('/commande', name: 'app_commande', methods: ['GET'])]
+    public function afficher(#[CurrentUser] User $client): Response
+    {
+        try {
+            $recapitulatif = $this->commandeService->preparer();
+        } catch (PanierVideException $exception) {
+            $this->addFlash('warning', $exception->getMessage());
+
+            return $this->redirectToRoute('app_panier');
+        }
+
+        return $this->render('commande/index.html.twig', [
+            'recapitulatif' => $recapitulatif,
+            'valeurs' => [
+                'nomDestinataire' => trim($client->getFirstName().' '.$client->getLastName()),
+                'ligne1' => '',
+                'ligne2' => '',
+                'codePostal' => '',
+                'ville' => '',
+                'pays' => PaysLivraison::parDefaut()->value,
+            ],
+            'erreurs' => [],
+            'pays' => PaysLivraison::cases(),
+        ]);
+    }
+
+    #[Route('/commande', name: 'app_commande_valider', methods: ['POST'])]
+    #[IsCsrfTokenValid('commande', tokenKey: '_csrf_token')]
+    public function valider(
+        #[MapRequestPayload(acceptFormat: 'form')] ValidationCommande $donnees,
+        #[CurrentUser] User $client,
+    ): Response {
+        try {
+            $commande = $this->commandeService->passer($client, $donnees);
+        } catch (PanierVideException $exception) {
+            $this->addFlash('warning', $exception->getMessage());
+
+            return $this->redirectToRoute('app_panier');
+        } catch (PanierModifieException $exception) {
+            return $this->render('commande/index.html.twig', [
+                'recapitulatif' => $exception->recapitulatif,
+                'valeurs' => [
+                    'nomDestinataire' => $donnees->nomDestinataire,
+                    'ligne1' => $donnees->ligne1,
+                    'ligne2' => $donnees->ligne2 ?? '',
+                    'codePostal' => $donnees->codePostal,
+                    'ville' => $donnees->ville,
+                    'pays' => $donnees->pays,
+                ],
+                'erreurs' => [],
+                'pays' => PaysLivraison::cases(),
+            ], new Response(status: Response::HTTP_CONFLICT));
+        }
+
+        // Étape 10 : rediriger vers le paiement
+        return $this->redirectToRoute('app_compte_commande', ['id' => $commande->getId()], Response::HTTP_SEE_OTHER);
+    }
+}

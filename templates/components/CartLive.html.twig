@@ -41,8 +41,7 @@
                 <strong class="prix">{{ this.sousTotalEnCentimes|prix }}</strong></p>
             <div class="actions-panier">
                 <button type="button" class="lien-bouton" data-action="live#action" data-live-action-param="vider">Vider le panier</button>
-                {# Étape 9 : remplacer ce bouton inactif par un lien vers la route de commande (checkout). #}
-                <button type="button" class="bouton" disabled title="Disponible prochainement">Passer la commande</button>
+                <a class="bouton" href="{{ path('app_commande') }}">Passer la commande</a>
             </div>
         </div>
     {% endif %}

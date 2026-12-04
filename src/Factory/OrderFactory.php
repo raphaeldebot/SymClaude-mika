@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Factory;
 
 use App\Entity\Order;
+use App\Entity\PostalAddress;
 use App\Entity\Product;
 use App\Enum\OrderStatus;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -45,7 +46,23 @@ final class OrderFactory extends PersistentObjectFactory
     {
         return [
             'user' => UserFactory::new(),
+            'shippingAddress' => self::adresseFictive(),
         ];
+    }
+
+    /** Adresse belge fictive (le seul pays livré). */
+    private static function adresseFictive(): PostalAddress
+    {
+        [$codePostal, $ville] = self::faker()->randomElement([['1000', 'Bruxelles'], ['4000', 'Liège'], ['5000', 'Namur']]);
+
+        return new PostalAddress(
+            self::faker()->name(),
+            self::faker()->numberBetween(1, 120).' rue des Flûtes',
+            null,
+            $codePostal,
+            $ville,
+            'BE',
+        );
     }
 
     /**
