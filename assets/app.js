@@ -1,3 +1,5 @@
+// Avant Stimulus : les écouteurs doivent exister avant la connexion des composants Live.
+import './lib/attente_requetes_live.js';
 import './stimulus_bootstrap.js';
 /*
  * Point d'entrée JavaScript : chargé par la fonction Twig importmap() de base.html.twig.
