@@ -22,6 +22,9 @@ services:
         USER_GID: ${USER_GID:-1000}
     volumes:
       - .:/var/www/html
+      # vendor/ et var/ (cache, logs) dans des volumes nommés : hors du bind mount lent
+      - vendor_data:/var/www/html/vendor
+      - var_data:/var/www/html/var
     environment:
       DATABASE_URL: mysql://${DB_USER:-app}:${DB_PASSWORD:-app_dev_password}@database:3306/${DB_NAME:-app}?serverVersion=11.4.0-MariaDB&charset=utf8mb4
       MAILER_DSN: smtp://mailer:1025
@@ -83,6 +86,9 @@ services:
     command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M
     volumes:
       - .:/var/www/html
+      # vendor/ et var/ (cache, logs) dans des volumes nommés : hors du bind mount lent
+      - vendor_data:/var/www/html/vendor
+      - var_data:/var/www/html/var
     environment:
       DATABASE_URL: mysql://${DB_USER:-app}:${DB_PASSWORD:-app_dev_password}@database:3306/${DB_NAME:-app}?serverVersion=11.4.0-MariaDB&charset=utf8mb4
       MAILER_DSN: smtp://mailer:1025
@@ -95,3 +101,5 @@ services:
 
 volumes:
   database_data:
+  vendor_data:
+  var_data:
