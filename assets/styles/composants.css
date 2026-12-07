@@ -473,3 +473,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
     to { opacity: 0; transform: translate(-30%, -3.2rem) rotate(12deg); }
 }
 @keyframes appel-attention { 50% { box-shadow: 0 0 18px var(--or); transform: translateX(3px); } }
+
+/* ---------- Banque factice (étape 10) ---------- */
+.actions-paiement { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.actions-paiement form { margin: 0; }

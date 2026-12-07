@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: sans-serif; color: #1b1b2f;">
+    <h1>Merci pour votre commande, {{ prenom }} !</h1>
+    <p>Votre paiement (référence {{ reference }}) a bien été enregistré le {{ datePaiement }}.</p>
+
+    <table cellpadding="6" style="border-collapse: collapse;">
+        <thead>
+            <tr><th align="left">Article</th><th>Quantité</th><th align="right">Prix unitaire</th><th align="right">Total</th></tr>
+        </thead>
+        <tbody>
+            {% for ligne in lignes %}
+                <tr>
+                    <td>{{ ligne.nom }}</td>
+                    <td align="center">{{ ligne.quantite }}</td>
+                    <td align="right">{{ ligne.prixUnitaireEnCentimes|prix }}</td>
+                    <td align="right">{{ ligne.totalEnCentimes|prix }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p><strong>Total TTC : {{ totalEnCentimes|prix }}</strong> (livraison offerte)</p>
+
+    <h2>Livraison</h2>
+    <p>
+        {{ adresse.destinataire }}<br>
+        {{ adresse.ligne1 }}<br>
+        {% if adresse.ligne2 %}{{ adresse.ligne2 }}<br>{% endif %}
+        {{ adresse.codePostal }} {{ adresse.ville }}<br>
+        {{ adresse.pays|nom_pays }}
+    </p>
+
+    <p><a href="{{ urlCommande }}">Consulter ma commande</a></p>
+    <p>L'équipe {{ nomBoutique }}</p>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Schéma de la base de données
 
-Modèle de données cible de la boutique (étape 4 de `PLAN.md`, adresse de livraison ajoutée à l'étape 9). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md), [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md) et [ADR 0003](decisions/0003-tunnel-de-commande.md).
+Modèle de données cible de la boutique (étape 4 de `PLAN.md`, adresse de livraison ajoutée à l'étape 9, données de paiement à l'étape 10). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md), [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md), [ADR 0003](decisions/0003-tunnel-de-commande.md) et [ADR 0004](decisions/0004-paiement-factice-et-effets-de-pay.md).
 
 - **SGBD :** MariaDB 11.4 (`utf8mb4`), Doctrine ORM 3.8 / DBAL 4.
 - **Schéma piloté par les migrations uniquement** (`make:migration` puis `doctrine:migrations:migrate`), jamais `doctrine:schema:update --force`.
@@ -66,6 +66,8 @@ erDiagram
         varchar100 shipping_city "PostalAddress"
         char2 shipping_country_code "PostalAddress, ISO 3166-1"
         int_unsigned total_in_cents
+        varchar100 payment_reference UK "nullable"
+        datetime paid_at "nullable"
         datetime created_at
         datetime updated_at
     }
@@ -148,6 +150,8 @@ Index : `UNIQ_user_email (email)`.
 | `shippingAddress` | `Embedded(PostalAddress, columnPrefix: 'shipping_')` | colonnes `shipping_*` | voir ci-dessous | Adresse de livraison **copiée** au checkout (snapshot, ADR 0003). Fixée dans le constructeur, aucun setter. |
 | `items` | `OneToMany` → `OrderItem` | — | — | `mappedBy: 'order'`, `cascade: ['persist']`, **pas** d'`orphanRemoval` (les lignes ne sont jamais retirées). |
 | `totalInCents` | `integer` (`unsigned`) | `INT UNSIGNED` | non | Total TTC en centimes, recalculé par `addItem()` ; invariant : `totalInCents === Σ(unitPriceInCents × quantity)`. |
+| `paymentReference` | `string(100)` | `VARCHAR(100)` | oui | Référence de la transaction chez la passerelle (`FAKE-…`, `DEMO-…`, plus tard identifiant Stripe). **Unique** : une transaction ne paie qu'une commande, rejeu de webhook idempotent (ADR 0004). |
+| `paidAt` | `datetime_immutable` | `DATETIME` | oui | Date du paiement. Avec `paymentReference`, écrite une seule fois par `recordPayment()`. |
 | `createdAt` | `datetime_immutable` | `DATETIME` | non | Constructeur. |
 | `updatedAt` | `datetime_immutable` | `DATETIME` | non | `PreUpdate` (donc à chaque transition persistée). |
 
@@ -156,8 +160,9 @@ Comportement de l'agrégat :
 - `__construct(User $user, PostalAddress $shippingAddress)` : génère l'UUID, copie `customerEmail`, fixe l'adresse de livraison, `status = OrderStatus::Cart`, `totalInCents = 0`, dates.
 - `addItem(Product $product, int $quantity): OrderItem` : crée la ligne par snapshot (`OrderItem` ci-dessous) et recalcule le total. Lève une `\LogicException` si la commande n'est plus en `cart`, si `quantity < 1` ou si le produit figure déjà dans la commande (le `CartService` agrège les quantités en amont).
 - `getStatus(): OrderStatus` ; `setStatus(OrderStatus $status, array $context = []): void` **réservé au marking store** (PHPDoc `@internal`, voir ADR 0002) — interdit partout ailleurs.
+- `recordPayment(string $reference): void` : enregistre la référence et `paidAt` ; lève une `\LogicException` si la commande n'est pas `pending_payment` ou si un paiement est déjà enregistré. Ne modifie **pas** le statut : appelée par `PaiementService::confirmer()` juste avant la transition `pay` (et par `OrderFactory` pour les données de démo). Invariant : une commande `paid`, `shipped` ou `refunded` a une référence et une date de paiement.
 
-Index : `IDX_order_user_created (user_id, created_at)` (« mes commandes »), `IDX_order_status (status)` (filtres du back-office).
+Index : `IDX_order_user_created (user_id, created_at)` (« mes commandes »), `IDX_order_status (status)` (filtres du back-office), `UNIQ_order_payment_reference (payment_reference)` (plusieurs `NULL` admis par MariaDB).
 
 ### `App\Entity\PostalAddress` — Embeddable (colonnes `shipping_*` de `customer_order`)
 
@@ -277,9 +282,9 @@ stateDiagram-v2
 | Transition | Déclencheur prévu | Étape |
 | --- | --- | --- |
 | `checkout` | Validation du checkout (`CommandeService::passer()`) : création de la commande depuis le panier (snapshot des lignes et de l'adresse) puis passage en attente de paiement **avant le flush**, dans **une seule transaction** (ADR 0003). Garde : commande non vide (`CheckoutGuardListener`). | 9 |
-| `pay` | Bouton « Simuler Succès » de `FakePaymentController`, via `PaymentGatewayInterface`. L'événement `workflow.order_process.completed.pay` déclenche la décrémentation du stock et l'email de confirmation. | 10 |
-| *(aucune)* | « Simuler Échec » : la commande **reste** en `pending_payment` (message flash, retour au checkout). | 10 |
-| `cancel` | « Simuler Abandon » (depuis `pending_payment`) ; abandon d'une commande en `cart`. | 10 |
+| `pay` | Bouton « Simuler Succès » de `FakePaymentController` (plus tard : webhook Stripe), toujours via `PaiementService::confirmer()` : transaction, verrou sur la commande, `recordPayment()` puis transition. Garde `PayGuardListener` : produit présent et stock suffisant (contrôle de lecture). `CommandePayeeSubscriber` sur `workflow.order_process.completed.pay` : décrémentation conditionnelle du stock (`UPDATE … WHERE stock >= :q`, anti-survente) puis email de confirmation mis en file dans la même transaction (outbox Messenger/Doctrine) — ADR 0004. | 10 |
+| *(aucune)* | « Simuler Échec » : la commande **reste** en `pending_payment` (message flash, retour sur la page de la commande, nouvel essai possible). | 10 |
+| `cancel` | « Simuler Abandon » (depuis `pending_payment`, via `PaiementService::abandonner()`) ; abandon d'une commande en `cart`. | 10 |
 | `ship` | Back-office (EasyAdmin), expédition simulée. | 11 / plus tard |
 | `refund` | Back-office, remboursement simulé (la remise en stock n'est **pas** automatique — à décider). | plus tard |
 
@@ -289,4 +294,4 @@ Vérification : `docker compose exec php php bin/console workflow:dump order_pro
 
 ## Points ouverts (non modélisés volontairement)
 
-Questions de l'ADR 0001 tranchées le 2026-12-02 (voir `.claude/MEMORY.md`) : adresse copiée dans `Order` (Embeddable, ci-dessus), compte obligatoire, prix TTC sans ventilation de TVA, sans frais de port, aucune caractéristique d'instrument modélisée, pas de remise en stock automatique au remboursement. Restent ouverts (ADR 0003) : pays livrés (Belgique seule : code postal à 4 chiffres), téléphone du destinataire. Les ajouts prévus pour les étapes suivantes (`paidAt`, référence de paiement de la passerelle) seront conçus à l'étape 10.
+Questions de l'ADR 0001 tranchées le 2026-12-02 (voir `.claude/MEMORY.md`) : adresse copiée dans `Order` (Embeddable, ci-dessus), compte obligatoire, prix TTC sans ventilation de TVA, sans frais de port, aucune caractéristique d'instrument modélisée, pas de remise en stock automatique au remboursement. Tranchés à l'étape 9 (ADR 0003) : Belgique seule (code postal à 4 chiffres), pas de téléphone du destinataire. Données de paiement (`paymentReference`, `paidAt`) conçues à l'étape 10 (ADR 0004).

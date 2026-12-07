@@ -7,8 +7,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Nom de la boutique (global Twig « nom_boutique » et expéditeur des emails).
+    app.nom_boutique: 'Les Flûtes Magiques'
+    app.email_expediteur: 'boutique@lesflutesmagiques.example'
     # Préfixe public des images de produits (identique au « uri_prefix » du mapping Vich « products »).
     app.uri_images_produits: '/uploads/products'
+    # Interrupteur de la banque factice (ADR 0004) : false par défaut, true en dev/test via .env.dev et .env.test.
+    app.paiement_factice_autorise: '%env(bool:PAIEMENT_FACTICE_AUTORISE)%'
 
 services:
     # default configuration for services in *this* file
@@ -23,3 +28,6 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    # Passerelle de paiement active : passer à Stripe = ajouter StripePaymentGateway et changer cet alias (ADR 0004).
+    App\Payment\PaymentGatewayInterface: '@App\Payment\FakePaymentGateway'

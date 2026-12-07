@@ -38,7 +38,7 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD:-app_dev_password}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_dev_password}
     ports:
-      - "${DB_PORT:-3306}:3306"
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
     volumes:
       - database_data:/var/lib/mysql
       - ./docker/database/initdb.d:/docker-entrypoint-initdb.d:ro
@@ -56,7 +56,7 @@ services:
       PMA_HOST: database
       UPLOAD_LIMIT: 64M
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       database:
         condition: service_healthy
@@ -65,10 +65,32 @@ services:
   mailer:
     image: axllent/mailpit:latest
     ports:
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    restart: unless-stopped
+
+
+  # Consommateur Messenger : envoie les emails en file (confirmation de commande) vers Mailpit.
+  # Après une modification de code ou de gabarit d'email : docker compose restart worker
+  worker:
+    build:
+      context: ./docker/php
+      args:
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M
+    volumes:
+      - .:/var/www/html
+    environment:
+      DATABASE_URL: mysql://${DB_USER:-app}:${DB_PASSWORD:-app_dev_password}@database:3306/${DB_NAME:-app}?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+      MAILER_DSN: smtp://mailer:1025
+    depends_on:
+      database:
+        condition: service_healthy
+      mailer:
+        condition: service_started
     restart: unless-stopped
 
 volumes:

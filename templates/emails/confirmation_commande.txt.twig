@@ -1,0 +1,20 @@
+Merci pour votre commande, {{ prenom }} !
+
+Votre paiement (référence {{ reference }}) a bien été enregistré le {{ datePaiement }}.
+
+{% for ligne in lignes -%}
+- {{ ligne.nom }} : {{ ligne.quantite }} × {{ ligne.prixUnitaireEnCentimes|prix }} = {{ ligne.totalEnCentimes|prix }}
+{% endfor %}
+Total TTC : {{ totalEnCentimes|prix }} (livraison offerte)
+
+Livraison :
+{{ adresse.destinataire }}
+{{ adresse.ligne1 }}
+{% if adresse.ligne2 %}{{ adresse.ligne2 }}
+{% endif -%}
+{{ adresse.codePostal }} {{ adresse.ville }}
+{{ adresse.pays|nom_pays }}
+
+Consulter ma commande : {{ urlCommande }}
+
+L'équipe {{ nomBoutique }}

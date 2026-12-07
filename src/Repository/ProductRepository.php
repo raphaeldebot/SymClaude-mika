@@ -86,6 +86,22 @@ class ProductRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * Décrémente le stock de façon atomique : « UPDATE … WHERE stock >= :q ».
+     * Jamais de lecture puis écriture (mise à jour perdue) ; renvoie false si le stock est insuffisant.
+     */
+    public function decrementerStock(Uuid $id, int $quantite): bool
+    {
+        $lignesAffectees = $this->getEntityManager()->createQuery(
+            'UPDATE '.Product::class.' p SET p.stock = p.stock - :quantite WHERE p.id = :id AND p.stock >= :quantite',
+        )
+            ->setParameter('quantite', $quantite)
+            ->setParameter('id', $id, 'uuid')
+            ->execute();
+
+        return 1 === $lignesAffectees;
+    }
+
     private function creerQueryBuilderActifs(): QueryBuilder
     {
         return $this->createQueryBuilder('p')

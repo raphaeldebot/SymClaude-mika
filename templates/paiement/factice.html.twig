@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Banque factice · {{ nom_boutique }}{% endblock %}
+
+{% block body %}
+    <h1>Banque factice</h1>
+    <p class="flash flash-warning" role="note">Simulation : aucun paiement réel n'est effectué. Ne saisissez jamais de vraies données bancaires.</p>
+
+    <section aria-labelledby="titre-montant">
+        <h2 id="titre-montant">Paiement de la commande du {{ commande.createdAt|date('d/m/Y à H:i') }}</h2>
+        <p>Boutique : {{ nom_boutique }}</p>
+        <p>Montant à régler : <strong class="prix">{{ commande.totalInCents|prix }}</strong></p>
+    </section>
+
+    <section aria-labelledby="titre-actions">
+        <h2 id="titre-actions">Choisissez le résultat à simuler</h2>
+        <div class="actions-paiement">
+            {% set jeton = csrf_token('paiement_factice') %}
+            <form method="post" action="{{ path('app_paiement_factice_succes', {id: commande.id}) }}">
+                <input type="hidden" name="_csrf_token" value="{{ jeton }}" data-controller="csrf-protection">
+                <button type="submit" class="bouton">Simuler Succès</button>
+            </form>
+            <form method="post" action="{{ path('app_paiement_factice_echec', {id: commande.id}) }}">
+                <input type="hidden" name="_csrf_token" value="{{ jeton }}" data-controller="csrf-protection">
+                <button type="submit" class="bouton bouton-secondaire">Simuler Échec (fonds insuffisants)</button>
+            </form>
+            <form method="post" action="{{ path('app_paiement_factice_abandon', {id: commande.id}) }}">
+                <input type="hidden" name="_csrf_token" value="{{ jeton }}" data-controller="csrf-protection">
+                <button type="submit" class="bouton bouton-secondaire">Simuler Abandon</button>
+            </form>
+        </div>
+    </section>
+{% endblock %}

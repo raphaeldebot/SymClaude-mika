@@ -90,6 +90,15 @@ final class OrderTest extends TestCase
         $commande->addItem($produit, 1);
     }
 
+
+    public function testEnregistrerUnPaiementExigeUneCommandeEnAttente(): void
+    {
+        $commande = new Order($this->creerUtilisateur(), $this->creerAdresse());
+
+        $this->expectException(\LogicException::class);
+        $commande->recordPayment('FAKE-abc');
+    }
+
     // Le refus d'ajout sur une commande sortie du panier est testé dans
     // OrderProcessWorkflowTest : le statut ne change que par le workflow (ADR 0002).
 }

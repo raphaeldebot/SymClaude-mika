@@ -10,6 +10,7 @@ use App\Enum\PaysLivraison;
 use App\Exception\PanierModifieException;
 use App\Exception\PanierVideException;
 use App\Service\CommandeService;
+use App\Service\PaiementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -21,7 +22,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 final class CommandeController extends AbstractController
 {
-    public function __construct(private readonly CommandeService $commandeService)
+    public function __construct(
+        private readonly CommandeService $commandeService,
+        private readonly PaiementService $paiementService,
+    )
     {
     }
 
@@ -79,7 +83,7 @@ final class CommandeController extends AbstractController
             ], new Response(status: Response::HTTP_CONFLICT));
         }
 
-        // Étape 10 : rediriger vers le paiement
-        return $this->redirectToRoute('app_compte_commande', ['id' => $commande->getId()], Response::HTTP_SEE_OTHER);
+        // Le client est envoyé vers la passerelle active (page de banque factice par défaut).
+        return $this->redirect($this->paiementService->demarrer($commande), Response::HTTP_SEE_OTHER);
     }
 }

@@ -118,10 +118,13 @@ final class CommandeControllerTest extends WebTestCase
         self::assertTrue($commande->getUser()->getId()->equals($utilisateur->getId()));
         self::assertSame(5198, $commande->getTotalInCents());
         self::assertSame('Boîte 4', $commande->getShippingAddress()->getLine2());
-        self::assertResponseRedirects('/compte/commandes/'.$commande->getId()->toRfc4122());
+        self::assertResponseRedirects('/paiement-factice/'.$commande->getId()->toRfc4122());
 
         $client->followRedirect();
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Banque factice');
+
+        $client->request('GET', '/compte/commandes/'.$commande->getId()->toRfc4122());
         self::assertSelectorTextContains('body', 'Ocarina alto');
         self::assertSelectorTextContains('body', 'En attente de paiement');
 

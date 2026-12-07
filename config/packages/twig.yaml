@@ -2,7 +2,7 @@ twig:
     file_name_pattern: '*.twig'
     globals:
         # Nom de la boutique affiché dans le layout et les titres de page.
-        nom_boutique: 'Les Flûtes Magiques'
+        nom_boutique: '%app.nom_boutique%'
 
 when@test:
     twig:
