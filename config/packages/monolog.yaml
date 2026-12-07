@@ -10,7 +10,8 @@ when@dev:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
                 level: debug
-                channels: ["!event"]
+                # "!doctrine" : le worker Messenger interroge la base chaque seconde (un DEBUG par requête SQL)
+                channels: ["!event", "!doctrine"]
             console:
                 type: console
                 process_psr_3_messages: false
