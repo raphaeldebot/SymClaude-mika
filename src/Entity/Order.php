@@ -20,6 +20,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Table(name: 'customer_order')]
 #[ORM\Index(name: 'IDX_order_user_created', columns: ['user_id', 'created_at'])]
 #[ORM\Index(name: 'IDX_order_status', columns: ['status'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_order_payment_reference', columns: ['payment_reference'])]
 #[ORM\HasLifecycleCallbacks]
 class Order
 {
@@ -50,6 +51,13 @@ class Order
     /** Total TTC en centimes ; invariant : somme des totaux de lignes. */
     #[ORM\Column(type: Types::INTEGER, options: ['unsigned' => true])]
     private int $totalInCents = 0;
+
+    /** Référence de la transaction chez la passerelle (unique : une transaction ne paie qu'une commande). */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $paymentReference = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $paidAt = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
@@ -138,6 +146,38 @@ class Order
         $this->totalInCents += $item->getLineTotalInCents();
 
         return $item;
+    }
+
+    public function getPaymentReference(): ?string
+    {
+        return $this->paymentReference;
+    }
+
+    public function getPaidAt(): ?\DateTimeImmutable
+    {
+        return $this->paidAt;
+    }
+
+    /**
+     * Enregistre la référence et la date du paiement, sans toucher au statut (la transition « pay » suit).
+     *
+     * @throws \LogicException si la commande n'est pas en attente de paiement, si la référence est invalide ou si un paiement est déjà enregistré
+     */
+    public function recordPayment(string $reference): void
+    {
+        if (OrderStatus::PendingPayment !== $this->status) {
+            throw new \LogicException('Un paiement ne peut être enregistré que sur une commande « en attente de paiement ».');
+        }
+        if (null !== $this->paymentReference) {
+            throw new \LogicException('Un paiement est déjà enregistré pour cette commande.');
+        }
+        $reference = trim($reference);
+        if ('' === $reference || mb_strlen($reference) > 100) {
+            throw new \LogicException('La référence de paiement doit comporter entre 1 et 100 caractères.');
+        }
+
+        $this->paymentReference = $reference;
+        $this->paidAt = new \DateTimeImmutable();
     }
 
     public function getCreatedAt(): \DateTimeImmutable

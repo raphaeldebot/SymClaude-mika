@@ -9,6 +9,7 @@
 
     <dl>
         <dt>Statut</dt><dd>{{ commande.status|trans }}</dd>
+        {% if commande.paymentReference %}<dt>Paiement</dt><dd>Référence {{ commande.paymentReference }}, le {{ commande.paidAt|date('d/m/Y à H:i') }}</dd>{% endif %}
         <dt>Email</dt><dd>{{ commande.customerEmail }}</dd>
         <dt>Livraison</dt>
         <dd>
@@ -40,9 +41,11 @@
     </ul>
     <div class="recap-panier">
         <p>Total TTC : <strong class="prix">{{ commande.totalInCents|prix }}</strong></p>
-        {% if commande.status.value == 'pending_payment' %}
-            {# Étape 10 : remplacer ce bouton inactif par le lien vers la page de paiement. #}
-            <button type="button" class="bouton" disabled title="Disponible prochainement">Procéder au paiement</button>
+        {% if is_granted('COMMANDE_PAYER', commande) %}
+            <form method="post" action="{{ path('app_paiement_demarrer', {id: commande.id}) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('paiement') }}" data-controller="csrf-protection">
+                <button type="submit" class="bouton">Procéder au paiement</button>
+            </form>
         {% endif %}
     </div>
 {% endblock %}

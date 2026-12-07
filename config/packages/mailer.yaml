@@ -1,3 +1,9 @@
 framework:
     mailer:
         dsn: '%env(MAILER_DSN)%'
+
+when@test:
+    framework:
+        mailer:
+            # Aucun envoi vers Mailpit depuis PHPUnit (la variable MAILER_DSN du conteneur l'emporterait sinon).
+            dsn: 'null://null'

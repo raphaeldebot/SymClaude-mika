@@ -9,6 +9,7 @@ use App\Entity\PostalAddress;
 use App\Entity\Product;
 use App\Enum\OrderStatus;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Workflow\Workflow;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -77,7 +78,11 @@ final class OrderFactory extends PersistentObjectFactory
                 $commande->addItem($produit, $quantite);
             }
             foreach (self::PARCOURS[$statut->value] as $transition) {
-                $this->workflow->apply($commande, $transition);
+                if ('pay' === $transition) {
+                    $commande->recordPayment('DEMO-'.bin2hex(random_bytes(6)));
+                }
+                // Historique de démo : sans effets de bord (ni stock décrémenté, ni email), ADR 0004.
+                $this->workflow->apply($commande, $transition, [Workflow::DISABLE_COMPLETED_EVENT => true]);
             }
         });
     }
