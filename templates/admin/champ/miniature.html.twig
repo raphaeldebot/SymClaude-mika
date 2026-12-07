@@ -1,0 +1,6 @@
+{# Vignette d'un produit (LiipImagine « product_thumb ») : le champ ne contient que le nom de fichier. #}
+{% if field.value %}
+    <img src="{{ url_image_snapshot(field.value)|imagine_filter('product_thumb') }}" alt="" width="48" height="48" loading="lazy">
+{% else %}
+    <span aria-label="Aucune image">&mdash;</span>
+{% endif %}

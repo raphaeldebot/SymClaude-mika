@@ -1,0 +1,32 @@
+{# Lignes snapshot de la commande (nom, image, prix figés au moment de l'achat) : lecture seule. #}
+{% set lignes = field.value %}
+{% if lignes|length == 0 %}
+    <p>Aucune ligne.</p>
+{% else %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Produit</th>
+                <th>Prix unitaire</th>
+                <th>Quantité</th>
+                <th>Total de la ligne</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ligne in lignes %}
+                <tr>
+                    <td>
+                        {% set image = url_image_snapshot(ligne.productImage) %}
+                        {% if image %}
+                            <img src="{{ image|imagine_filter('product_thumb') }}" alt="" width="48" height="48" loading="lazy">
+                        {% endif %}
+                        {{ ligne.productName }}
+                    </td>
+                    <td>{{ ligne.unitPriceInCents|prix }}</td>
+                    <td>{{ ligne.quantity }}</td>
+                    <td>{{ ligne.lineTotalInCents|prix }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

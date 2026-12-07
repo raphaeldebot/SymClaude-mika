@@ -102,6 +102,48 @@ class ProductRepository extends ServiceEntityRepository
         return 1 === $lignesAffectees;
     }
 
+    /**
+     * Incrémente le stock de façon atomique : « UPDATE … SET stock = stock + :q » avec une quantité strictement positive
+     * (jamais d'arithmétique négative sur la colonne UNSIGNED, voir ADR 0005).
+     */
+    public function augmenterStock(Uuid $id, int $quantite): bool
+    {
+        if ($quantite <= 0) {
+            throw new \InvalidArgumentException('La quantité à ajouter doit être strictement positive.');
+        }
+
+        $lignesAffectees = $this->getEntityManager()->createQuery(
+            'UPDATE '.Product::class.' p SET p.stock = p.stock + :quantite WHERE p.id = :id',
+        )
+            ->setParameter('quantite', $quantite)
+            ->setParameter('id', $id, 'uuid')
+            ->execute();
+
+        return 1 === $lignesAffectees;
+    }
+
+    /** Nombre de produits en rupture (stock à 0), actifs ou non. */
+    public function compterEnRupture(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.stock = 0')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Nombre de produits actifs dont le stock est inférieur ou égal au seuil. */
+    public function compterActifsStockFaible(int $seuil): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.active = true')
+            ->andWhere('p.stock <= :seuil')
+            ->setParameter('seuil', $seuil)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     private function creerQueryBuilderActifs(): QueryBuilder
     {
         return $this->createQueryBuilder('p')

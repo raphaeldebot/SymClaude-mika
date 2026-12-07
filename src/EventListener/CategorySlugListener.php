@@ -21,8 +21,12 @@ final class CategorySlugListener
             return;
         }
 
-        $category->setSlug(
-            (new AsciiSlugger())->slug($category->getName())->lower()->toString(),
-        );
+        $category->setSlug(self::calculerSlug($category->getName()));
+    }
+
+    /** Slug calculé depuis un nom (utilisé aussi avant la validation du formulaire d'administration). */
+    public static function calculerSlug(string $nom): string
+    {
+        return (new AsciiSlugger())->slug($nom)->lower()->toString();
     }
 }

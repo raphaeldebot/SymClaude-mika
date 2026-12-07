@@ -1,0 +1,10 @@
+{# Référence de paiement et origine (badge calculé par App\Enum\OriginePaiement via la fonction origine_paiement, jamais stocké). #}
+{% set origine = origine_paiement(field.value) %}
+{% if field.value %}
+    <code>{{ field.value }}</code>
+    {% if origine %}
+        <span class="badge bg-{{ origine.couleur }}" title="{{ origine.infobulle }}">{{ origine.libelle }}</span>
+    {% endif %}
+{% else %}
+    <span aria-label="Aucun paiement">&mdash;</span>
+{% endif %}

@@ -18,6 +18,11 @@ return [
         'path' => './assets/app.js',
         'entrypoint' => true,
     ],
+    // Back-office EasyAdmin : double envoi CSRF uniquement (ADR 0005, décision 4).
+    'admin' => [
+        'path' => './assets/admin.js',
+        'entrypoint' => true,
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],

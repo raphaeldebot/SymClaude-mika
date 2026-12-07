@@ -1,0 +1,7 @@
+{# Client de la commande : lien vers la fiche de l'utilisateur. #}
+{% set client = field.value %}
+{% if client %}
+    <a href="{{ ea_url().setController('App\\Controller\\Admin\\UserCrudController').setAction('detail').setEntityId(client.id.toRfc4122()) }}">{{ client.email }}</a>
+{% else %}
+    &mdash;
+{% endif %}

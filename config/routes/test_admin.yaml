@@ -1,4 +1,0 @@
-when@test:
-    test_admin_factice:
-        resource: App\Tests\Support\AdminFactice
-        type: attribute

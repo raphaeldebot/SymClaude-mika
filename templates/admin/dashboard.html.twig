@@ -1,0 +1,45 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Tableau de bord{% endblock %}
+
+{% block main %}
+    <p>Bienvenue dans l'administration de la boutique. Les compteurs ci-dessous ouvrent les listes correspondantes.</p>
+
+    <div class="row">
+        <div class="col-md-6 col-xl-3 mb-4">
+            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\OrderCrudController').setAction('index').set('filters[status][value]', 'paid') }}">
+                <div class="card-body">
+                    <h3 class="h6">Commandes payées à expédier</h3>
+                    <p class="display-6 mb-0">{{ commandesAExpedier }}</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-3 mb-4">
+            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\OrderCrudController').setAction('index').set('filters[status][value]', 'pending_payment') }}">
+                <div class="card-body">
+                    <h3 class="h6">Commandes en attente de paiement</h3>
+                    <p class="display-6 mb-0">{{ commandesEnAttentePaiement }}</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-3 mb-4">
+            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\ProductCrudController').setAction('index').set('filters[stock][value]', 0) }}">
+                <div class="card-body">
+                    <h3 class="h6">Produits en rupture (stock à 0)</h3>
+                    <p class="display-6 mb-0">{{ produitsEnRupture }}</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-3 mb-4">
+            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\ProductCrudController').setAction('index').set('filters[active][value]', 1).set('filters[stock][comparison]', '<=').set('filters[stock][value]', seuilStockFaible) }}">
+                <div class="card-body">
+                    <h3 class="h6">Produits actifs à stock faible (≤ {{ seuilStockFaible }})</h3>
+                    <p class="display-6 mb-0">{{ produitsStockFaible }}</p>
+                </div>
+            </a>
+        </div>
+    </div>
+{% endblock %}

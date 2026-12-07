@@ -42,6 +42,17 @@ class OrderRepository extends ServiceEntityRepository
         return new Paginator($qb, false);
     }
 
+    /** Nombre de commandes dans un statut donné. */
+    public function compterParStatut(OrderStatus $statut): int
+    {
+        return (int) $this->createQueryBuilder('o')
+            ->select('COUNT(o.id)')
+            ->where('o.status = :statut')
+            ->setParameter('statut', $statut)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** Une commande avec ses lignes (une seule requête), ou null si l'identifiant est inconnu ou invalide. */
     public function trouverAvecLignes(string $id): ?Order
     {
@@ -56,5 +67,25 @@ class OrderRepository extends ServiceEntityRepository
             ->setParameter('id', Uuid::fromString($id), 'uuid')
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Nombre de commandes par client en une seule requête (liste des utilisateurs du back-office).
+     *
+     * @return array<string, int> nombre de commandes indexé par identifiant d'utilisateur (RFC 4122)
+     */
+    public function compterParClient(): array
+    {
+        /** @var list<array{id: string, total: int|string}> $lignes */
+        $lignes = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT user_id AS id, COUNT(*) AS total FROM customer_order GROUP BY user_id',
+        );
+
+        $comptes = [];
+        foreach ($lignes as $ligne) {
+            $comptes[Uuid::fromBinary($ligne['id'])->toRfc4122()] = (int) $ligne['total'];
+        }
+
+        return $comptes;
     }
 }
