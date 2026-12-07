@@ -28,7 +28,9 @@
                     {% block nav_panier %}<twig:CartCounter />{% endblock %}
                     {% block nav_compte %}
                         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
-                            {# Lien « Administration » à ajouter quand la route /admin existera #}
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="{{ path('admin') }}" aria-current="{{ app.request.attributes.get('_route') starts with 'admin' ? 'page' : 'false' }}">Administration</a>
+                            {% endif %}
                             <a href="{{ path('app_compte') }}" aria-current="{{ app.current_route == 'app_compte' ? 'page' : 'false' }}">Mon compte</a>
                             <form method="post" action="{{ path('app_deconnexion') }}" class="form-deconnexion">
                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">

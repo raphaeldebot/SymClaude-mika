@@ -1,0 +1,9 @@
+{# Adresse de livraison figée à la commande : lecture seule. #}
+{% set adresse = field.value %}
+<address>
+    {{ adresse.recipientName }}<br>
+    {{ adresse.line1 }}<br>
+    {% if adresse.line2 %}{{ adresse.line2 }}<br>{% endif %}
+    {{ adresse.postalCode }} {{ adresse.city }}<br>
+    {{ adresse.countryCode|nom_pays }}
+</address>

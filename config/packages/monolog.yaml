@@ -1,6 +1,7 @@
 monolog:
     channels: # To see all channels, run bin/console debug:autowiring logger
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - admin # Journal d'audit du back-office (actions sensibles des administrateurs)
 
 when@dev:
     monolog:
@@ -37,7 +38,7 @@ when@prod:
                 action_level: error
                 handler: nested
                 excluded_http_codes: [404, 405]
-                channels: ["!deprecation"]
+                channels: ["!deprecation", "!admin"]
                 buffer_size: 50 # How many messages should be saved? Prevent memory leaks
             nested:
                 type: stream
@@ -52,4 +53,11 @@ when@prod:
                 type: stream
                 channels: [deprecation]
                 path: php://stderr
+                formatter: monolog.formatter.json
+            # Journal d'audit du back-office : conservé en production (niveau info), hors du tampon d'erreurs.
+            admin:
+                type: stream
+                channels: [admin]
+                path: php://stderr
+                level: info
                 formatter: monolog.formatter.json

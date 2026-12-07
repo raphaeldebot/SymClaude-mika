@@ -37,6 +37,7 @@ class Category
 
     /** Calculé depuis le nom à la création s'il est vide (voir CategorySlugListener), jamais recalculé ensuite. */
     #[ORM\Column(length: 120)]
+    #[Assert\NotBlank(message: 'Le slug est vide : saisissez-en un (le nom ne permet pas d\'en calculer).')]
     #[Assert\Regex(pattern: '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', message: 'Le slug ne doit contenir que des minuscules, chiffres et tirets.')]
     #[Assert\Length(max: 120, maxMessage: 'Le slug ne peut pas dépasser {{ limit }} caractères.')]
     private string $slug = '';

@@ -46,6 +46,7 @@ class Product
 
     #[ORM\Column(type: Types::INTEGER, options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero(message: 'Le stock ne peut pas être négatif.')]
+    #[Assert\LessThanOrEqual(value: 1_000_000, message: 'Le stock initial ne peut pas dépasser {{ compared_value }} unités.')]
     private int $stock = 0;
 
     #[ORM\Column(name: 'is_active', type: Types::BOOLEAN, options: ['default' => true])]
@@ -56,6 +57,10 @@ class Product
         maxSize: '2M',
         mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
         mimeTypesMessage: 'Formats acceptés : JPEG, PNG ou WebP.',
+        maxWidth: 6000,
+        maxHeight: 6000,
+        maxPixels: 25_000_000,
+        detectCorrupted: true,
     )]
     private ?File $imageFile = null;
 

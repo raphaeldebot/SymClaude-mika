@@ -139,7 +139,7 @@ final class SecuriteControllerTest extends WebTestCase
     public function testAdminAnonymeRedirige(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/admin/test');
+        $client->request('GET', '/admin');
 
         self::assertResponseRedirects('/connexion');
     }
@@ -149,7 +149,7 @@ final class SecuriteControllerTest extends WebTestCase
         $client = static::createClient();
         $utilisateur = UserFactory::createOne();
         $client->loginUser($utilisateur);
-        $client->request('GET', '/admin/test');
+        $client->request('GET', '/admin');
 
         self::assertResponseStatusCodeSame(403);
     }
