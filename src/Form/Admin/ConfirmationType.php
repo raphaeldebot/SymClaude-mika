@@ -8,7 +8,11 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormBuilderInterface;
 
-/** Formulaire de confirmation sans champ (jeton CSRF « submit » automatique) : un seul bouton. */
+/**
+ * Formulaire de confirmation sans champ (jeton CSRF « submit » automatique) : un seul bouton.
+ *
+ * @extends AbstractType<mixed>
+ */
 final class ConfirmationType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void

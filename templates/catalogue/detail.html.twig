@@ -18,7 +18,7 @@
              data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir"
              tabindex="0" role="group" aria-label="Écouter {{ produit.name }} (si les sons sont activés)">
             {% if image %}
-                <img src="{{ image|imagine_filter('product_large') }}" alt="{{ produit.name }}">
+                <img src="{{ image|miniature_produit('product_large') }}" alt="{{ produit.name }}">
             {% else %}
                 <div class="sans-image" style="aspect-ratio: 1">Pas d'image</div>
             {% endif %}

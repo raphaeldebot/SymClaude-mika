@@ -113,4 +113,12 @@ final class CatalogueControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
     }
+
+    public function testPageGigantesqueEstRejeteeSansErreur500(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/catalogue?page=9223372036854775807');
+
+        self::assertResponseStatusCodeSame(404);
+    }
 }

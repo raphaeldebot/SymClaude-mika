@@ -42,6 +42,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * Le statut est affiché, jamais éditable : les transitions passent par le workflow `order_process`
  * (points d'extension dev-symfony, ADR 0005 décisions 15 et 16).
+ *
+ * @extends AbstractCrudController<Order>
  */
 #[IsGranted('ROLE_ADMIN')]
 final class OrderCrudController extends AbstractCrudController

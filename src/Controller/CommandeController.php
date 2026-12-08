@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Enum\PaysLivraison;
 use App\Exception\PanierModifieException;
 use App\Exception\PanierVideException;
+use App\Exception\TropDeCommandesException;
 use App\Service\CommandeService;
 use App\Service\PaiementService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -65,6 +66,10 @@ final class CommandeController extends AbstractController
             $commande = $this->commandeService->passer($client, $donnees);
         } catch (PanierVideException $exception) {
             $this->addFlash('warning', $exception->getMessage());
+
+            return $this->redirectToRoute('app_panier');
+        } catch (TropDeCommandesException) {
+            $this->addFlash('warning', 'Vous avez passé trop de commandes en peu de temps : réessayez dans une heure.');
 
             return $this->redirectToRoute('app_panier');
         } catch (PanierModifieException $exception) {

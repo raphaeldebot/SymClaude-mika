@@ -29,6 +29,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/** @extends AbstractCrudController<Category> */
 #[IsGranted('ROLE_ADMIN')]
 final class CategoryCrudController extends AbstractCrudController
 {
@@ -65,6 +66,8 @@ final class CategoryCrudController extends AbstractCrudController
     /**
      * Slug calculé avant la validation (priorité supérieure à celle du validateur) : l'unicité et le format portent
      * sur le slug réellement enregistré, l'erreur s'affiche dans le formulaire au lieu d'une erreur SQL.
+     *
+     * @return FormBuilderInterface<mixed>
      */
     public function createNewFormBuilder(EntityDto $entityDto, KeyValueStore $formOptions, AdminContext $context): FormBuilderInterface
     {

@@ -24,6 +24,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Comptes clients et administrateurs. Aucun mot de passe affiché ni saisi ; comptes créés par l'inscription ou les fixtures.
+ *
+ * @extends AbstractCrudController<User>
  */
 #[IsGranted('ROLE_ADMIN')]
 final class UserCrudController extends AbstractCrudController
@@ -82,7 +84,7 @@ final class UserCrudController extends AbstractCrudController
             $this->logger->warning('Rôles d\'un utilisateur modifiés par l\'administration.', [
                 'administrateur' => $administrateur instanceof User ? $administrateur->getId()->toRfc4122() : null,
                 'utilisateur' => $entityInstance->getId()->toRfc4122(),
-                'rolesAvant' => array_values($avant),
+                'rolesAvant' => $avant,
                 'rolesApres' => $apres,
             ]);
         }

@@ -9,7 +9,7 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * URL de l'image copiée dans une ligne de commande (snapshot) : le produit a pu être supprimé,
- * seul le nom de fichier conservé fait foi. Le résultat peut être passé au filtre « imagine_filter ».
+ * seul le nom de fichier conservé fait foi. Le résultat peut être passé au filtre « miniature_produit ».
  */
 final class ImageSnapshotExtension
 {

@@ -30,3 +30,6 @@
 ###> symfony/asset-mapper ###
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+# Réglages locaux de Claude Code (chemins propres au poste)
+/.claude/settings.local.json

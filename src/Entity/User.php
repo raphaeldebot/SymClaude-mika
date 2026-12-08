@@ -153,8 +153,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->createdAt;
     }
 
+    /**
+     * Sérialisation en session : le hash du mot de passe est remplacé par son empreinte CRC32C
+     * (recommandation Symfony 7.3+), pour ne pas stocker le hash réel tout en invalidant la
+     * session si le mot de passe change.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        $data = (array) $this;
+        $data["\0".self::class."\0password"] = hash('crc32c', $this->password);
+        // Les commandes ne doivent pas être sérialisées en session (collection Doctrine).
+        unset($data["\0".self::class."\0orders"]);
+
+        return $data;
+    }
+
+    /** Requis par UserInterface jusqu'à Symfony 8 ; voir __serialize(). */
+    #[\Deprecated('Effacement des identifiants assuré par __serialize().', since: 'symfony/security-core 7.3')]
     public function eraseCredentials(): void
     {
-        // Aucun mot de passe en clair n'est conservé sur l'entité.
     }
 }
