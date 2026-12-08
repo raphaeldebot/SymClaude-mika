@@ -140,7 +140,11 @@ class CartService
         return $lignes;
     }
 
-    /** Messages informatifs produits par le dernier appel à lignes(). @return list<string> */
+    /**
+     * Messages informatifs produits par le dernier appel à lignes().
+     *
+     * @return list<string>
+     */
     public function avertissements(): array
     {
         return $this->avertissements;

@@ -18,7 +18,7 @@
                     <td>
                         {% set image = url_image_snapshot(ligne.productImage) %}
                         {% if image %}
-                            <img src="{{ image|imagine_filter('product_thumb') }}" alt="" width="48" height="48" loading="lazy">
+                            <img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="48" height="48" loading="lazy">
                         {% endif %}
                         {{ ligne.productName }}
                     </td>

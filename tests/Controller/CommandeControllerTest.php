@@ -225,4 +225,23 @@ final class CommandeControllerTest extends WebTestCase
         self::assertResponseRedirects('/panier');
         self::assertSame(1, $this->nombreDeCommandes(), 'Une seule commande doit exister.');
     }
+
+    public function testLimiteHoraireDeCommandesParUtilisateur(): void
+    {
+        [$client, $utilisateur] = $this->clientAvecPanier();
+        $client->request('GET', '/commande');
+        $csrf = $client->getCrawler()->filter('input[name="_csrf_token"]')->attr('value');
+        $empreinte = $client->getCrawler()->filter('input[name="empreintePanier"]')->attr('value');
+
+        // Épuise la limite (10 par heure) de cet utilisateur sur le limiteur réel.
+        $limiteur = static::getContainer()->get('limiter.commande')->create($utilisateur->getId()->toRfc4122());
+        $limiteur->consume(10);
+
+        $client->request('POST', '/commande', $this->saisieValide() + ['_csrf_token' => $csrf, 'empreintePanier' => $empreinte]);
+
+        self::assertResponseRedirects('/panier');
+        self::assertSame(0, $this->nombreDeCommandes(), 'Aucune commande ne doit être créée au-delà de la limite.');
+        $client->followRedirect();
+        self::assertSelectorTextContains('body', 'trop de commandes');
+    }
 }

@@ -12,8 +12,10 @@ use App\Entity\PostalAddress;
 use App\Entity\User;
 use App\Exception\PanierModifieException;
 use App\Exception\PanierVideException;
+use App\Exception\TropDeCommandesException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
@@ -27,6 +29,7 @@ class CommandeService
         private readonly EntityManagerInterface $entityManager,
         #[Autowire(service: 'state_machine.order_process')]
         private readonly WorkflowInterface $workflow,
+        private readonly RateLimiterFactoryInterface $commandeLimiter,
     ) {
     }
 
@@ -58,9 +61,14 @@ class CommandeService
      *
      * @throws PanierVideException     si le panier est vide
      * @throws PanierModifieException  si le panier a changé depuis l'affichage du récapitulatif
+     * @throws TropDeCommandesException si l'utilisateur a dépassé sa limite horaire de commandes
      */
     public function passer(User $client, ValidationCommande $donnees): Order
     {
+        if (!$this->commandeLimiter->create($client->getId()->toRfc4122())->consume()->isAccepted()) {
+            throw new TropDeCommandesException('Trop de commandes passées en peu de temps.');
+        }
+
         // Contrôles métier avant la transaction : wrapInTransaction() ferme l'EntityManager en cas d'échec.
         $recapitulatif = $this->preparer();
         if ([] !== $recapitulatif->avertissements) {

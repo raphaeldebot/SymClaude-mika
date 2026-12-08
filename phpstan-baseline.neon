@@ -1,0 +1,175 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:aura\(\) has parameter \$centres with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:aura\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:circuits\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:circuits\(\) has parameter \$rep with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:contour\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:contour\(\) has parameter \$pts with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:etincelles\(\) has parameter \$accent with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:etincelles\(\) has parameter \$sec with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:fond\(\) has parameter \$accent with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:fond\(\) has parameter \$secondaire with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:global\(\) has parameter \$rep with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:lueurSol\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:matiere\(\) has parameter \$accent with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:ocarina\(\) has parameter \$accent with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:ocarina\(\) has parameter \$matiere with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:ocarina\(\) has parameter \$sec with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:ocarina\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:oeuf\(\) has parameter \$rep with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:pipeau\(\) has parameter \$accent with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:pipeau\(\) has parameter \$matiere with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:pipeau\(\) has parameter \$sec with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:pipeau\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:polyligne\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:polyligne\(\) has parameter \$rep with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:remplir\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:repere\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:rune\(\) has parameter \$couleur with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:rune\(\) has parameter \$rep with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php
+
+		-
+			message: '#^Method App\\Factory\\IllustrationInstrumentGenerator\:\:tube\(\) has parameter \$rep with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Factory/IllustrationInstrumentGenerator.php

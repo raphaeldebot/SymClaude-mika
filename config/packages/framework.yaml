@@ -13,6 +13,10 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '1 hour'
+        commande:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
 
 when@test:
     framework:

@@ -11,6 +11,7 @@ final readonly class PaginationQuery
 {
     public function __construct(
         #[Assert\Positive(message: 'La page doit être un entier positif.')]
+        #[Assert\LessThanOrEqual(value: 10000, message: 'La page ne peut pas dépasser {{ compared_value }}.')]
         public int $page = 1,
     ) {
     }

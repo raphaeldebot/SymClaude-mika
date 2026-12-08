@@ -36,7 +36,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 En `WSL` sous Windows 11, utilisation d'images Docker
 
-5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
+6 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit), `worker` (consommateur Messenger des emails). 
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
 - **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
@@ -44,4 +44,39 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 - **Back-office :** `EasyAdminBundle` 5.
 
 **Environnements** : dev (Docker local) → préproduction (GitHub CI) | La production se fera dans un second temps.
+
+## Démarrage rapide (développement)
+
+Prérequis : Docker (sous Windows, dans WSL). Depuis la racine du dépôt :
+
+```bash
+docker compose build php worker
+docker compose up -d
+docker compose exec php composer install
+docker compose exec php php bin/console doctrine:migrations:migrate -n
+docker compose exec php php bin/console doctrine:fixtures:load -n
+```
+
+Si le port 3306 de l'hôte est déjà utilisé : `DB_PORT=3307 docker compose up -d`.
+
+Adresses :
+
+- boutique : `http://localhost:8000` ; back-office : `http://localhost:8000/admin` ;
+- phpMyAdmin : `http://localhost:8080` ; Mailpit (emails de confirmation) : `http://localhost:8025`.
+
+Comptes de démonstration (créés par `doctrine:fixtures:load`) :
+
+| Rôle | Email | Mot de passe |
+| --- | --- | --- |
+| Administrateur (`ROLE_ADMIN`) | `admin@example.com` | `admin` |
+| Client | `client@example.com` | `client` |
+
+Tests : `docker compose exec php php bin/phpunit`.
+
+## Documentation
+
+- Architecture : [overview.md](docs/architecture/overview.md) et [schéma de la base](docs/architecture/database-schema.md).
+- Décisions d'architecture : [docs/architecture/decisions/](docs/architecture/decisions/).
+- Environnement Docker : [docker-setup.md](docs/devops/docker-setup.md) et [performance-dev.md](docs/devops/performance-dev.md).
+- Plan de réalisation : [PLAN.md](PLAN.md).
 

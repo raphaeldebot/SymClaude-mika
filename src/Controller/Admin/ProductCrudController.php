@@ -41,6 +41,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Vich\UploaderBundle\Form\Type\VichImageType;
 
+/** @extends AbstractCrudController<Product> */
 #[IsGranted('ROLE_ADMIN')]
 final class ProductCrudController extends AbstractCrudController
 {

@@ -156,4 +156,89 @@ final class CartServiceTest extends TestCase
         self::assertSame(1999 * 3 + 350 * 2, $this->panier->sousTotalEnCentimes());
         self::assertSame(5997, $this->panier->lignes()[0]->totalEnCentimes);
     }
+
+    public function testQuantiteNulleOuNegativeRefusee(): void
+    {
+        $p = $this->produit();
+
+        self::assertSame(ResultatAjoutPanier::Indisponible, $this->panier->ajouter($p->getId(), 0));
+        self::assertSame(ResultatAjoutPanier::Indisponible, $this->panier->ajouter($p->getId(), -3));
+        self::assertNull($this->session->get('panier'), 'Rien n\'est écrit en session.');
+    }
+
+    public function testDixUnitesSontAccepteesPuisLaLigneEstAuMaximum(): void
+    {
+        $p = $this->produit(stock: 20);
+
+        self::assertSame(ResultatAjoutPanier::Ajoute, $this->panier->ajouter($p->getId(), CartService::QUANTITE_MAX_PAR_LIGNE));
+        self::assertSame(ResultatAjoutPanier::DejaAuMaximum, $this->panier->ajouter($p->getId()));
+        self::assertSame(10, $this->panier->nombreArticles());
+    }
+
+    public function testStockReduitAZeroRetireLaLigneAvecAvertissement(): void
+    {
+        $p = $this->produit(stock: 4);
+        $this->panier->ajouter($p->getId(), 2);
+        $p->setStock(0);
+
+        self::assertSame([], $this->panier->lignes());
+        self::assertCount(1, $this->panier->avertissements());
+        self::assertStringContainsString('rupture', $this->panier->avertissements()[0]);
+        self::assertNull($this->session->get('panier'));
+    }
+
+    public function testModifierQuantiteSurUnProduitDevenuEnRuptureRetireLaLigne(): void
+    {
+        $p = $this->produit(stock: 4);
+        $this->panier->ajouter($p->getId(), 2);
+        $p->setStock(0);
+
+        $this->panier->modifierQuantite($p->getId(), 3);
+
+        self::assertNull($this->session->get('panier'));
+    }
+
+    public function testModifierQuantiteIgnoreUneLigneAbsente(): void
+    {
+        $p = $this->produit();
+
+        $this->panier->modifierQuantite($p->getId(), 3);
+
+        self::assertNull($this->session->get('panier'), 'Modifier ne crée jamais de ligne.');
+    }
+
+    public function testUnProduitSupprimeNeBloquePasLesAutresLignes(): void
+    {
+        $garde = $this->produit(prix: 500);
+        $supprime = $this->produit(prix: 700);
+        $this->panier->ajouter($garde->getId(), 2);
+        $this->panier->ajouter($supprime->getId(), 1);
+        unset($this->catalogue[$supprime->getId()->toRfc4122()]);
+
+        self::assertSame(1000, $this->panier->sousTotalEnCentimes());
+        self::assertCount(1, $this->panier->lignes());
+        self::assertSame([$garde->getId()->toRfc4122() => 2], $this->session->get('panier'));
+    }
+
+    public function testLePanierNeStockeQueDesEntiersParUuid(): void
+    {
+        $p = $this->produit(prix: 1999);
+        $this->panier->ajouter($p->getId(), 2);
+
+        foreach ($this->session->get('panier') as $cle => $quantite) {
+            self::assertTrue(\Symfony\Component\Uid\Uuid::isValid($cle));
+            self::assertIsInt($quantite);
+        }
+        self::assertIsInt($this->panier->sousTotalEnCentimes());
+        self::assertIsInt($this->panier->lignes()[0]->totalEnCentimes);
+    }
+
+    public function testLePrixEstReluEnBaseAChaqueLecture(): void
+    {
+        $p = $this->produit(prix: 1000);
+        $this->panier->ajouter($p->getId(), 2);
+        $p->setPriceInCents(1250);
+
+        self::assertSame(2500, $this->panier->sousTotalEnCentimes(), 'Aucun prix n\'est mémorisé en session.');
+    }
 }

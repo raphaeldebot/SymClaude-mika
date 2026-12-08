@@ -105,10 +105,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `testeur`
 
-- [ ] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`).
-- [ ] Création de la commande depuis le panier, avec snapshot des `OrderItem`, dans une transaction.
-- [ ] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions.
-- [ ] Vérifier avec `workflow:dump order_process`.
+- [x] `state_machine` `order_process` : `cart` → `pending_payment` → `paid` → `shipped` (+ `cancelled`, `refunded`).
+- [x] Création de la commande depuis le panier, avec snapshot des `OrderItem`, dans une transaction.
+- [x] Interdiction de `$order->setStatus(...)` direct : uniquement des transitions.
+- [x] Vérifier avec `workflow:dump order_process`.
 
 ## Étape 10 — Paiement factice
 
@@ -130,10 +130,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `testeur`, `auditeur-securite`, `redacteur-docs`
 
-- [ ] Couverture de tests sur les parties critiques (panier, commande, paiement, stock).
-- [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
-- [ ] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
-- [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
+- [x] Couverture de tests sur les parties critiques (panier, commande, paiement, stock).
+- [x] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
+- [x] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
+- [x] Optionnel : ajouter PHPStan et PHP-CS-Fixer (PHPStan seul, niveau 6 ; PHP-CS-Fixer écarté, noté dans `MEMORY.md`).
 
 ## Étape 13 — CI et préproduction
 

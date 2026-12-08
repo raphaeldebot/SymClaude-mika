@@ -90,7 +90,11 @@ class CommandeAdminService
         $this->journaliser('Paiement manuel enregistré par l\'administration.', $commande, $ancienStatut, ['reference' => $reference]);
     }
 
-    /** Journal d'audit (canal « admin ») : administrateur, commande, ancien et nouvel état. @param array<string, mixed> $contexte */
+    /**
+     * Journal d'audit (canal « admin ») : administrateur, commande, ancien et nouvel état.
+     *
+     * @param array<string, mixed> $contexte
+     */
     private function journaliser(string $message, Order $commande, ?OrderStatus $ancienStatut, array $contexte): void
     {
         $administrateur = $this->security->getUser();

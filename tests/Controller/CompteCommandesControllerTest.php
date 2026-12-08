@@ -11,6 +11,7 @@ use App\Enum\OrderStatus;
 use App\Factory\OrderFactory;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -102,6 +103,33 @@ final class CompteCommandesControllerTest extends WebTestCase
         $client->request('GET', '/compte/commandes?page=0');
 
         self::assertResponseStatusCodeSame(404, 'Une page non positive est refusée par #[MapQueryString] (constat : 404).');
+    }
+
+    public function testPageGigantesqueRefusee(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne());
+        $client->request('GET', '/compte/commandes?page=9223372036854775807');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testHistoriqueAvecProduitSupprime(): void
+    {
+        $client = static::createClient();
+        $moi = UserFactory::createOne();
+        $produit = ProductFactory::createOne(['name' => 'Ocarina disparu']);
+        $commande = $this->commande($moi, produit: $produit);
+        static::getContainer()->get(Connection::class)->executeStatement('DELETE FROM product WHERE id = ?', [$produit->getId()->toBinary()]);
+
+        $client->loginUser($moi);
+        $client->request('GET', '/compte/commandes');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, '.tableau-commandes tbody tr');
+
+        $client->request('GET', '/compte/commandes/'.$commande->getId()->toRfc4122());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Ocarina disparu');
     }
 
     public function testLeCompteAfficheLesTroisDernieresCommandes(): void

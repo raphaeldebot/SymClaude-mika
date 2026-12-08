@@ -1,6 +1,6 @@
 # Schéma de la base de données
 
-Modèle de données cible de la boutique (étape 4 de `PLAN.md`, adresse de livraison ajoutée à l'étape 9, données de paiement à l'étape 10). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md), [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md), [ADR 0003](decisions/0003-tunnel-de-commande.md) et [ADR 0004](decisions/0004-paiement-factice-et-effets-de-pay.md).
+Modèle de données de la boutique, tel que créé par les migrations (`Version20261202091239` : étape 4 ; `Version20261204092448` : adresse de livraison, étape 9 ; `Version20261207102912` : données de paiement, étape 10). Décisions et alternatives : [ADR 0001](decisions/0001-modele-de-donnees.md), [ADR 0002](decisions/0002-workflow-order-process-sur-enum.md), [ADR 0003](decisions/0003-tunnel-de-commande.md) et [ADR 0004](decisions/0004-paiement-factice-et-effets-de-pay.md).
 
 - **SGBD :** MariaDB 11.4 (`utf8mb4`), Doctrine ORM 3.8 / DBAL 4.
 - **Schéma piloté par les migrations uniquement** (`make:migration` puis `doctrine:migrations:migrate`), jamais `doctrine:schema:update --force`.
@@ -118,7 +118,7 @@ Index : `UNIQ_category_name (name)`, `UNIQ_category_slug (slug)`.
 
 Classe annotée `#[Vich\Uploadable]` et `#[ORM\HasLifecycleCallbacks]`.
 
-Index : `IDX_product_category (category_id)` (créé par la FK), `IDX_product_active_created (is_active, created_at)` pour la liste du catalogue (produits actifs, les plus récents d'abord).
+Index : `IDX_D34A04AD12469DE2 (category_id)` (créé par la FK, nom généré par Doctrine), `IDX_product_active_created (is_active, created_at)` pour la liste du catalogue (produits actifs, les plus récents d'abord).
 
 ### `App\Entity\User` — table `user`
 
@@ -225,7 +225,7 @@ Le snapshot `OrderItem.productImage` stocke un nom de fichier : si Vich supprima
 
 L'enum implémente `Symfony\Contracts\Translation\TranslatableInterface` : son libellé (« En attente de paiement »…) vient du traducteur (`translations/messages.fr.yaml`, clés `order.status.<valeur>`), jamais de la base — la traduction en/de/nl n'exigera aucune migration. L'enum ne déclare aucune constante (le motif `FQCN::*` du workflow les prendrait pour des places).
 
-## Workflow `order_process` (définition cible)
+## Workflow `order_process` (définition en place)
 
 `config/packages/workflow.yaml` :
 
@@ -279,18 +279,31 @@ stateDiagram-v2
     refunded --> [*]
 ```
 
-| Transition | Déclencheur prévu | Étape |
+| Transition | Déclencheur | Étape |
 | --- | --- | --- |
 | `checkout` | Validation du checkout (`CommandeService::passer()`) : création de la commande depuis le panier (snapshot des lignes et de l'adresse) puis passage en attente de paiement **avant le flush**, dans **une seule transaction** (ADR 0003). Garde : commande non vide (`CheckoutGuardListener`). | 9 |
-| `pay` | Bouton « Simuler Succès » de `FakePaymentController` (plus tard : webhook Stripe), toujours via `PaiementService::confirmer()` : transaction, verrou sur la commande, `recordPayment()` puis transition. Garde `PayGuardListener` : produit présent et stock suffisant (contrôle de lecture). `CommandePayeeSubscriber` sur `workflow.order_process.completed.pay` : décrémentation conditionnelle du stock (`UPDATE … WHERE stock >= :q`, anti-survente) puis email de confirmation mis en file dans la même transaction (outbox Messenger/Doctrine) — ADR 0004. | 10 |
+| `pay` | Bouton « Simuler Succès » de `FakePaymentController`, ou « Marquer comme payée » en back-office ; toujours via `PaiementService::confirmer()` : transaction, verrou sur la commande, `recordPayment()` puis transition. Garde `PayGuardListener` : produit présent et stock suffisant (contrôle de lecture). `CommandePayeeSubscriber` sur `workflow.order_process.completed.pay` : décrémentation conditionnelle du stock (`UPDATE … WHERE stock >= :q`, anti-survente) puis email de confirmation mis en file dans la même transaction (outbox Messenger/Doctrine) — ADR 0004. | 10 |
 | *(aucune)* | « Simuler Échec » : la commande **reste** en `pending_payment` (message flash, retour sur la page de la commande, nouvel essai possible). | 10 |
-| `cancel` | « Simuler Abandon » (depuis `pending_payment`, via `PaiementService::abandonner()`) ; abandon d'une commande en `cart`. | 10 |
-| `ship` | Back-office (EasyAdmin), expédition simulée. | 11 / plus tard |
-| `refund` | Back-office, remboursement simulé (la remise en stock n'est **pas** automatique — à décider). | plus tard |
+| `cancel` | « Simuler Abandon » (depuis `pending_payment`, via `PaiementService::abandonner()`) ; annulation depuis le back-office (`cart` ou `pending_payment`). | 10 / 11 |
+| `ship` | Back-office EasyAdmin (`CommandeAdminService`, liste blanche `ship`, `cancel`, `refund`), expédition simulée. | 11 |
+| `refund` | Back-office, remboursement simulé. La remise en stock n'est **pas** automatique (décision de l'utilisateur). | 11 |
 
 Marking store : `MethodMarkingStore` (type `method`, `property: status`). Depuis Symfony 7.4 il prend en charge les `BackedEnum` : en lecture il convertit `getStatus()` en valeur (`->value`), en écriture il détecte le type `OrderStatus` du premier paramètre de `setStatus()` et appelle `OrderStatus::from()`. La colonne `status` reste donc typée enum côté PHP et `VARCHAR(20)` côté SQL.
 
 Vérification : `docker compose exec php php bin/console workflow:dump order_process`.
+
+## Table technique `messenger_messages` (file Messenger)
+
+Créée par `Version20261202091239` (transport Doctrine `async` et `failed`, `auto_setup=0` : la table n'est pas créée à la volée). Elle n'a pas d'entité Doctrine.
+
+| Colonne | Type SQL | Rôle |
+| --- | --- | --- |
+| `id` | `BIGINT AUTO_INCREMENT` PK | Identifiant du message. |
+| `body`, `headers` | `LONGTEXT` | Message sérialisé (email `SendEmailMessage`) et enveloppe. |
+| `queue_name` | `VARCHAR(190)` | `async` en file normale, `failed` après épuisement des tentatives. |
+| `created_at`, `available_at`, `delivered_at` | `DATETIME` | Envoi, disponibilité (retry) et livraison au worker. |
+
+Index : `(queue_name, available_at, delivered_at, id)`. Le message est inséré sur la **même connexion** que la transaction de paiement (outbox, ADR 0004) : un rollback supprime aussi l'envoi.
 
 ## Points ouverts (non modélisés volontairement)
 

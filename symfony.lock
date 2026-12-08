@@ -62,6 +62,9 @@
     "liip/imagine-bundle": {
         "version": "2.19.0"
     },
+    "phpstan/phpstan": {
+        "version": "2.4.0"
+    },
     "phpunit/phpunit": {
         "version": "13.4",
         "recipe": {

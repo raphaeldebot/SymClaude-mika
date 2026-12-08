@@ -27,7 +27,7 @@
             <li class="ligne-panier" style="--i: {{ loop.index0 }}">
                 {% set image = url_image_snapshot(ligne.productImage) %}
                 {% if image %}
-                    <img src="{{ image|imagine_filter('product_thumb') }}" alt="" width="72" height="72" loading="lazy">
+                    <img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="72" height="72" loading="lazy">
                 {% else %}
                     <span class="sans-image miniature">Pas d'image</span>
                 {% endif %}
