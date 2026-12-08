@@ -3,47 +3,44 @@
 {% block title %}{{ categorie ? categorie.name : 'Catalogue' }} · {{ nom_boutique }}{% endblock %}
 
 {% block body %}
-    <h1>{{ categorie ? categorie.name : 'Catalogue' }}</h1>
-
-    {% if categorie and categorie.description %}
-        <p>{{ categorie.description }}</p>
+    {% if categorie %}
+        <header class="bandeau-collection">
+            <p class="surtitre">Collection</p>
+            <h1>{{ categorie.name }}</h1>
+            {% if categorie.description %}
+                <p>{{ categorie.description }}</p>
+            {% endif %}
+            <p class="discret">{{ produits|length }} pièce{{ produits|length > 1 ? 's' : '' }}{{ requete.enStock ? ' en stock' : '' }}</p>
+            <div class="bandeau-decor">{{ include('_ornements/volute.svg.twig') }}</div>
+        </header>
+    {% else %}
+        <h1>Catalogue</h1>
+        <p class="chapeau">Toutes nos pièces, des plus récentes aux plus anciennes ou selon votre tri.</p>
     {% endif %}
+
+    <nav class="categories" aria-label="Collections">
+        <a href="{{ path('app_catalogue') }}" aria-current="{{ categorie ? 'false' : 'page' }}">Toutes les pièces</a>
+        {% for collection in collections %}
+            <a href="{{ path('app_catalogue_categorie', {slug: collection.categorie.slug}) }}"
+               aria-current="{{ categorie and categorie.id == collection.categorie.id ? 'page' : 'false' }}">{{ collection.categorie.name }}</a>
+        {% endfor %}
+    </nav>
+
+    {{ include('catalogue/_filtres.html.twig') }}
 
     {% if produits|length > 0 %}
         <ul class="grille">
             {% for produit in produits %}
-                <li style="--i: {{ loop.index0 }}">
-                    <div class="carte" data-controller="tilt son"
-                         data-son-categorie-value="{{ produit.category.slug }}"
-                         data-son-nom-value="{{ produit.name }}"
-                         data-son-id-value="{{ produit.id }}"
-                         data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir">
-                    <div class="carte-fond">
-                    <a class="carte-lien" href="{{ path('app_produit', {id: produit.id}) }}">
-                        {% set image = vich_uploader_asset(produit, 'imageFile') %}
-                        {% if image %}
-                            <img src="{{ image|miniature_produit('product_thumb') }}" alt="{{ produit.name }}" loading="lazy" width="300" height="300">
-                        {% else %}
-                            <span class="sans-image">Pas d'image</span>
-                        {% endif %}
-                        <span class="carte-corps">
-                            <h2>{{ produit.name }}</h2>
-                            <span class="prix">{{ produit.priceInCents|prix }}</span>
-                            {% if produit.stock == 0 %}
-                                <br><span class="rupture">Rupture de stock</span>
-                            {% endif %}
-                        </span>
-                    </a>
-                    <twig:AddToCartButton produitId="{{ produit.id }}" :compact="true" />
-                    </div>
-                    </div>
-                </li>
+                <li>{{ include('catalogue/_carte_produit.html.twig', {produit: produit, niveau_titre: 2, prioritaire: loop.index <= 3}) }}</li>
             {% endfor %}
         </ul>
 
         {% if nbPages > 1 %}
             {% set route = categorie ? 'app_catalogue_categorie' : 'app_catalogue' %}
+            {# Les paramètres de tri et de filtre sont conservés, sauf s'ils valent leur valeur par défaut. #}
             {% set params = categorie ? {slug: categorie.slug} : {} %}
+            {% if requete.tri.value != 'nouveautes' %}{% set params = params|merge({tri: requete.tri.value}) %}{% endif %}
+            {% if requete.enStock %}{% set params = params|merge({enStock: 1}) %}{% endif %}
             <nav class="pagination" aria-label="Pagination">
                 {% if pageCourante > 1 %}
                     <a rel="prev" href="{{ path(route, params|merge({page: pageCourante - 1})) }}">&larr; Précédente</a>

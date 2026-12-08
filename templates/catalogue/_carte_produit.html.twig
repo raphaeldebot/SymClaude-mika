@@ -1,0 +1,28 @@
+{# Carte produit. Paramètres : produit, niveau_titre (2 ou 3), prioritaire (booléen : image chargée sans différé). Aucun li ni ul ici. #}
+{% set niveau = niveau_titre|default(2) %}
+<article class="carte" data-controller="son"
+         data-son-categorie-value="{{ produit.category.slug }}"
+         data-son-nom-value="{{ produit.name }}"
+         data-son-id-value="{{ produit.id }}"
+         data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir">
+    <a class="carte-lien" href="{{ path('app_produit', {id: produit.id}) }}">
+        <span class="carte-media">
+            {% set image = vich_uploader_asset(produit, 'imageFile') %}
+            {% if image %}
+                <img src="{{ image|miniature_produit('product_thumb') }}"
+                     srcset="{{ image|miniature_produit('product_thumb') }} 300w, {{ image|miniature_produit('product_medium') }} 600w"
+                     sizes="(min-width: 64rem) 22rem, (min-width: 30rem) 45vw, 92vw"
+                     alt="" width="300" height="300"
+                     {% if prioritaire|default(false) %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
+            {% else %}
+                <span class="sans-image">Pas d'image</span>
+            {% endif %}
+        </span>
+        <span class="carte-corps">
+            <span class="carte-surtitre">{{ produit.category.name }}</span>
+            <h{{ niveau }} class="carte-titre">{{ produit.name }}</h{{ niveau }}>
+            <span class="prix">{{ produit.priceInCents|prix }}</span>
+        </span>
+    </a>
+    <twig:AddToCartButton produitId="{{ produit.id }}" :compact="true" />
+</article>

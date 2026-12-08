@@ -1,0 +1,105 @@
+/*
+ * Jetons de design « Sylphéa » (ADR 0006) : couleurs, typographie, espacements, rayons, ombres, mouvement.
+ * Toute nouvelle paire texte/fond doit figurer dans le tableau des contrastes de l'ADR (ratio >= 4,5:1).
+ */
+
+/* Polices variables OFL, sous-ensemble latin, servies par AssetMapper (voir assets/fonts/LICENCES.md) */
+@font-face {
+    font-family: "Cormorant Garamond";
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url("../fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+    /* Couleurs sémantiques */
+    --couleur-fond: #141813;
+    --couleur-surface: #1b211b;
+    --couleur-surface-2: #222c24;
+    --couleur-jade: #253d30;
+    --couleur-bordure: #3a463c;
+    --couleur-bordure-controle: #6e7a6c;
+    --couleur-texte: #ede5d5;
+    --couleur-discret: #b3ab9b;
+    --couleur-or: #c9a96e;
+    --couleur-or-clair: #dcc291;
+    --couleur-sur-or: #141813;
+    --couleur-bois: #79523b;
+    --couleur-bois-clair: #b08463;
+    --couleur-succes: #8fc4a0;
+    --couleur-alerte: #e8957f;
+    --couleur-avert: #e6a85c;
+
+    /* Fonds des messages flash (mélange de la surface et de la couleur d'état) */
+    --fond-flash-succes: color-mix(in srgb, var(--couleur-surface) 88%, var(--couleur-succes));
+    --fond-flash-alerte: color-mix(in srgb, var(--couleur-surface) 88%, var(--couleur-alerte));
+    --fond-flash-avert: color-mix(in srgb, var(--couleur-surface) 88%, var(--couleur-avert));
+    --fond-flash-info: color-mix(in srgb, var(--couleur-surface) 88%, var(--couleur-or));
+    --fond-bouton-desactive: #2a322b;
+
+    /* Typographie */
+    --police-titre: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+    --police-texte: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+
+    --texte-xs: .8125rem;
+    --texte-s: clamp(.875rem, .85rem + .1vw, .9375rem);
+    --texte-m: clamp(1rem, .95rem + .2vw, 1.0625rem);
+    --texte-l: clamp(1.125rem, 1.05rem + .35vw, 1.3125rem);
+    --titre-4: clamp(1.25rem, 1.15rem + .45vw, 1.5rem);
+    --titre-3: clamp(1.5rem, 1.3rem + 1.1vw, 2.125rem);
+    --titre-2: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+    --titre-1: clamp(2.5rem, 1.7rem + 3.6vw, 4.5rem);
+
+    /* Espacements (base 4 px) */
+    --espace-1: .25rem;
+    --espace-2: .5rem;
+    --espace-3: .75rem;
+    --espace-4: 1rem;
+    --espace-5: 1.5rem;
+    --espace-6: 2rem;
+    --espace-7: 3rem;
+    --espace-8: 4rem;
+    --espace-9: 6rem;
+    --espace-section: clamp(3rem, 8vw, 6rem);
+    --largeur-conteneur: 72rem;
+    --marge-laterale: clamp(1rem, 4vw, 2rem);
+
+    /* Rayons */
+    --rayon-petit: 2px;
+    --rayon-moyen: 4px;
+    --rayon-grand: 8px;
+    --rayon-pilule: 999px;
+
+    /* Ombres (aucun halo coloré) */
+    --ombre-1: 0 1px 2px rgb(0 0 0 / .4);
+    --ombre-2: 0 8px 20px -8px rgb(0 0 0 / .6);
+    --ombre-3: 0 18px 40px -14px rgb(0 0 0 / .7), 0 0 0 1px rgb(201 169 110 / .18);
+    --lueur-or: 0 0 0 3px rgb(201 169 110 / .35);
+
+    /* Mouvement */
+    --duree-rapide: 150ms;
+    --duree-moyenne: 300ms;
+    --duree-lente: 600ms;
+    --courbe-douce: cubic-bezier(.22, .61, .36, 1);
+    --courbe-symetrique: cubic-bezier(.65, 0, .35, 1);
+
+    /* Hauteur de l'en-tête collant (sert au positionnement de la fiche produit) */
+    --hauteur-entete: 4rem;
+}
+
+/* Contraste renforcé à la demande du système */
+@media (prefers-contrast: more) {
+    :root {
+        --couleur-bordure: var(--couleur-bordure-controle);
+        --couleur-discret: var(--couleur-texte);
+    }
+}

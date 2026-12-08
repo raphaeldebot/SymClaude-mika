@@ -9,47 +9,68 @@ use Random\Randomizer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Dessine, avec GD uniquement, l'illustration PNG d'un ocarina ou d'un pipeau « magique du futur »
- * (néon cyberpunk / fantasy). Le rendu est déterministe : la graine dérive du nom du produit
- * (teinte, nombre de trous, runes, taille, inclinaison, densité d'étoiles).
+ * Dessine, avec GD uniquement, l'illustration WebP d'un ocarina ou d'un pipeau, façon « packshot » sobre
+ * dans l'identité visuelle « Sylphéa » (ADR 0006) : fond vert profond (#141813 vers jade #253D30) à dégradé
+ * large et vignettage doux, aucun décor (ni cercle, ni ligne, ni branche), instrument éclairé en studio
+ * depuis le haut à gauche.
  *
- * Technique : dessin en 2x (1800 px) puis réduction à 900 px avec `imagecopyresampled`
- * (GD n'a pas d'anticrénelage pour les formes pleines). Les halos sont obtenus en superposant
- * des formes très transparentes, puis un trait fin et clair. Les images ne sont pas versionnées
- * (`public/uploads/` est ignoré par git).
+ * Techniques (GD ne produit pas de vraie photo : le réalisme vient de l'accumulation de passes) :
+ * - volume par empilement de formes décalées vers la lumière (dégradé en 36 à 40 paliers) et lumière
+ *   réfléchie sur le bord opposé ;
+ * - reflets spéculaires doux (empilements d'ellipses translucides), plus ou moins forts selon la matière ;
+ * - ombre portée floue et ombre de contact, dessinées en basse résolution puis floutées (flou gaussien) ;
+ * - matières : veinage fin et cernes du bois, mouchetures de la céramique, brossage du laiton ;
+ * - dessin en 2x (1800 px) puis réduction à 900 px (suréchantillonnage), grain fin ajouté en dernier.
+ *
+ * Même cadrage, même éclairage et même niveau de détail pour toutes les images. Le rendu est
+ * déterministe : la graine dérive du nom du produit (inclinaison, nombre de trous, veinage). Les images
+ * ne sont pas versionnées (`public/uploads/` est ignoré par git).
+ *
+ * @phpstan-type Couleur array{int, int, int}
+ * @phpstan-type Repere array{float, float, float, float}
+ * @phpstan-type Points list<array{float, float}>
  */
 final class IllustrationInstrumentGenerator
 {
     private const TAILLE_FINALE = 900;
     private const TAILLE = 1800; // rendu en 2x
+    private const TAILLE_FOND = 300; // fond et ombres en basse résolution (puis agrandis)
+    private const QUALITE_WEBP = 88;
 
-    /** Teintes néon dominantes. */
-    private const TEINTES = [
-        'cyan' => [0, 235, 255],
-        'magenta' => [255, 45, 205],
-        'or' => [255, 190, 60],
-        'emeraude' => [40, 255, 165],
-        'violet' => [175, 105, 255],
-        'rose' => [255, 100, 150],
-    ];
+    /** Palette Sylphéa. */
+    private const FOND = [20, 24, 19];
+    private const JADE = [37, 61, 48];
+    private const IVOIRE = [244, 238, 224];
+    private const OMBRE = [8, 10, 7];
 
-    /** Matières reconnues dans le nom (couleur du corps de l'instrument). */
+    /** Direction de la lumière (haut à gauche, un peu de dessus), vecteur unitaire. */
+    private const LUMIERE = [-0.62, -0.78];
+
+    /**
+     * Matières reconnues dans le nom : couleur du corps et nature (bois, email, metal, mat, terre).
+     *
+     * @var array<string, array{Couleur, string}>
+     */
     private const MATIERES = [
-        'buis' => [214, 178, 100],
-        'érable' => [200, 140, 80],
-        'erable' => [200, 140, 80],
-        'olivier' => [140, 150, 70],
-        'poirier' => [175, 112, 72],
-        'bois de rose' => [175, 70, 95],
-        'porcelaine' => [225, 225, 240],
-        'laiton' => [205, 160, 60],
-        'résine' => [70, 70, 100],
-        'resine' => [70, 70, 100],
-        'plastique' => [215, 90, 70],
-        'terre cuite' => [175, 95, 62],
-        'céramique' => [90, 120, 170],
-        'ceramique' => [90, 120, 170],
+        'buis' => [[214, 176, 108], 'bois'],
+        'érable' => [[198, 148, 94], 'bois'],
+        'erable' => [[198, 148, 94], 'bois'],
+        'olivier' => [[150, 130, 70], 'bois'],
+        'poirier' => [[176, 112, 74], 'bois'],
+        'bois de rose' => [[158, 78, 72], 'bois'],
+        'porcelaine' => [[232, 226, 212], 'email'],
+        'laiton' => [[200, 158, 80], 'metal'],
+        'résine' => [[74, 68, 62], 'mat'],
+        'resine' => [[74, 68, 62], 'mat'],
+        'plastique' => [[178, 96, 72], 'mat'],
+        'terre cuite' => [[170, 98, 64], 'terre'],
+        'céramique' => [[186, 148, 108], 'email'],
+        'ceramique' => [[186, 148, 108], 'email'],
+        'os' => [[226, 214, 190], 'mat'],
     ];
+
+    /** Brillance (intensité des reflets spéculaires) selon la nature de la matière. */
+    private const BRILLANCE = ['bois' => 0.55, 'email' => 1.0, 'metal' => 0.9, 'mat' => 0.4, 'terre' => 0.12];
 
     public function __construct(
         #[Autowire('%kernel.project_dir%/public/uploads/products')]
@@ -57,16 +78,18 @@ final class IllustrationInstrumentGenerator
     ) {
     }
 
-    /** @return string nom du fichier PNG créé dans le dossier des images produits */
+    /** @return string nom du fichier WebP créé dans le dossier des images produits */
     public function generer(string $nom): string
     {
         if (!is_dir($this->dossier) && !mkdir($this->dossier, 0o775, true) && !is_dir($this->dossier)) {
             throw new \RuntimeException(\sprintf('Impossible de créer le dossier « %s ».', $this->dossier));
         }
 
-        $fichier = substr(md5('illustration-v2|'.$nom), 0, 12).'.png';
+        $fichier = substr(md5('illustration-v4|'.$nom), 0, 12).'.webp';
         $image = $this->dessiner($nom);
-        imagepng($image, $this->dossier.'/'.$fichier, 6);
+        if (!imagewebp($image, $this->dossier.'/'.$fichier, self::QUALITE_WEBP)) {
+            throw new \RuntimeException(\sprintf('Impossible d\'écrire l\'image « %s » (GD sans support WebP ?).', $fichier));
+        }
 
         return $fichier;
     }
@@ -76,34 +99,22 @@ final class IllustrationInstrumentGenerator
     {
         $minuscule = mb_strtolower($nom);
         $rng = new Randomizer(new Mt19937(crc32($nom)));
-        $teintes = array_values(self::TEINTES);
-        $accent = $teintes[$rng->getInt(0, \count($teintes) - 1)];
-        $secondaire = $teintes[$rng->getInt(0, \count($teintes) - 1)];
-        if ($secondaire === $accent) {
-            $secondaire = [255, 255, 255];
-        }
         $estPipeau = str_contains($minuscule, 'pipeau');
 
-        $img = imagecreatetruecolor(self::TAILLE, self::TAILLE);
-        imagealphablending($img, true);
-        $this->fond($img, $rng, $accent, $secondaire);
-
-        $echelle = $this->echelle($minuscule, $estPipeau) * $rng->getFloat(0.95, 1.05);
-        $matiere = $this->matiere($minuscule, $rng, $accent);
+        $echelle = $this->echelle($minuscule, $estPipeau) * $rng->getFloat(0.97, 1.03);
+        [$matiere, $nature] = $this->matiere($minuscule, $rng);
         $trous = preg_match('/(\d+)\s*trous/u', $minuscule, $m) === 1 ? (int) $m[1] : $rng->getInt(6, 12);
 
-        $exclusions = [];
         if ($estPipeau) {
-            $exclusions = $this->pipeau($img, $rng, $accent, $secondaire, $matiere, $echelle, $trous);
+            $img = $this->pipeau($rng, $matiere, $nature, $echelle, $trous);
         } else {
             $multi = str_contains($minuscule, 'double') || str_contains($minuscule, 'triple');
-            $exclusions = $this->ocarina($img, $rng, $accent, $secondaire, $matiere, $echelle, $trous, $multi);
+            $img = $this->ocarina($rng, $matiere, $nature, $echelle, $trous, $multi);
         }
-
-        $this->etincelles($img, $rng, $accent, $secondaire, $exclusions);
 
         $final = imagecreatetruecolor(self::TAILLE_FINALE, self::TAILLE_FINALE);
         imagecopyresampled($final, $img, 0, 0, 0, 0, self::TAILLE_FINALE, self::TAILLE_FINALE, self::TAILLE, self::TAILLE);
+        $this->grain($final, $rng);
 
         return $final;
     }
@@ -126,223 +137,219 @@ final class IllustrationInstrumentGenerator
         return $estPipeau ? min($e, 1.1) : $e;
     }
 
-    /** @return array{int, int, int} */
-    private function matiere(string $nom, Randomizer $rng, array $accent): array
+    /** @return array{Couleur, string} couleur du corps et nature de la matière */
+    private function matiere(string $nom, Randomizer $rng): array
     {
-        foreach (self::MATIERES as $mot => $couleur) {
+        foreach (self::MATIERES as $mot => $matiere) {
             if (str_contains($nom, $mot)) {
-                return $couleur;
+                return $matiere;
             }
         }
 
-        return $this->melanger([120, 120, 150], $accent, 0.4 + $rng->getFloat(0, 0.2));
+        // Matière non reconnue : terre brune sourde, légèrement variable.
+        return [$this->melanger([176, 132, 99], self::JADE, 0.25 + $rng->getFloat(0, 0.2)), 'mat'];
     }
 
-    // ---------------------------------------------------------------- fond
+    // ---------------------------------------------------------------- fond et ombres
 
-    private function fond(\GdImage $img, Randomizer $rng, array $accent, array $secondaire): void
+    /**
+     * Fond vert profond (lumière large en haut à gauche, vignettage doux) et ombres portées de
+     * l'instrument, calculés en basse résolution (flou gaussien) puis agrandis à la taille de travail.
+     *
+     * @param list<Points> $silhouettes contours de l'instrument en coordonnées de travail
+     */
+    private function fond(array $silhouettes): \GdImage
     {
-        // Dégradé radial + nébuleuses calculés en basse résolution puis agrandis (rendu doux).
-        $n = 120;
+        $n = self::TAILLE_FOND;
         $petit = imagecreatetruecolor($n, $n);
-        $nuit = [6, 10, 40];
-        $violet = [62, 24, 112];
-        $cx = $n * $rng->getFloat(0.4, 0.6);
-        $cy = $n * $rng->getFloat(0.35, 0.5);
-        $blobs = [];
-        foreach ([$accent, $secondaire, $accent] as $couleur) {
-            $blobs[] = [$rng->getFloat(0.1, 0.9) * $n, $rng->getFloat(0.1, 0.9) * $n, $rng->getFloat(0.12, 0.25) * $n, $couleur];
-        }
+        imagealphablending($petit, true);
         for ($y = 0; $y < $n; ++$y) {
+            $ny = $y / $n;
             for ($x = 0; $x < $n; ++$x) {
-                $d = min(1.0, hypot($x - $cx, $y - $cy) / ($n * 0.75));
-                $c = $this->melanger($violet, $nuit, $d ** 0.8);
-                foreach ($blobs as [$bx, $by, $br, $bc]) {
-                    $i = exp(-(((($x - $bx) ** 2) + (($y - $by) ** 2)) / (2 * $br * $br))) * 0.22;
-                    $c = $this->melanger($c, $bc, $i);
-                }
-                imagesetpixel($petit, $x, $y, (int) imagecolorallocate($petit, ...$c));
+                $nx = $x / $n;
+                $lumiere = max(0.0, 1.0 - hypot($nx - 0.40, $ny - 0.30) / 1.0) ** 1.7;
+                $c = $this->melanger(self::FOND, self::JADE, min(1.0, $lumiere * 1.05));
+                $vignette = min(1.0, hypot($nx - 0.5, $ny - 0.5) / 0.74) ** 2.4;
+                $c = $this->melanger($c, self::OMBRE, $vignette * 0.42);
+                imagesetpixel($petit, $x, $y, ($c[0] << 16) | ($c[1] << 8) | $c[2]);
             }
         }
+
+        // Ombre portée large puis ombre de contact serrée, chacune adoucie par un flou gaussien.
+        $this->ombre($petit, $silhouettes, 16.0, 54.0, 50, 10);
+        $this->ombre($petit, $silhouettes, 4.0, 13.0, 34, 3);
+
+        $img = imagecreatetruecolor(self::TAILLE, self::TAILLE);
         imagecopyresampled($img, $petit, 0, 0, 0, 0, self::TAILLE, self::TAILLE, $n, $n);
+        imagealphablending($img, true);
 
-        // Grille holographique en perspective, dans le bas.
-        $s = self::TAILLE;
-        $horizon = (int) ($s * 0.76);
-        imagesetthickness($img, 2);
-        for ($i = 0; $i < 9; ++$i) {
-            $t = ($i / 8) ** 2;
-            $y = (int) ($horizon + $t * ($s - $horizon));
-            imageline($img, 0, $y, $s, $y, $this->col($img, $accent, 112 - (int) ($t * 25)));
-        }
-        for ($i = -12; $i <= 12; ++$i) {
-            imageline($img, (int) ($s / 2 + $i * 28), $horizon, (int) ($s / 2 + $i * 190), $s, $this->col($img, $accent, 114));
-        }
-        imagesetthickness($img, 1);
+        return $img;
+    }
 
-        // Étoiles : densité variable.
-        $nb = $rng->getInt(150, 420);
-        for ($i = 0; $i < $nb; ++$i) {
-            $x = $rng->getInt(0, $s - 1);
-            $y = $rng->getInt(0, (int) ($s * 0.9));
-            $r = $rng->getInt(1, 4);
-            $teinte = $rng->getInt(0, 3) === 0 ? $secondaire : [255, 255, 255];
-            if ($r >= 3) {
-                imagefilledellipse($img, $x, $y, $r * 6, $r * 6, $this->col($img, $teinte, 119));
+    /** @param list<Points> $silhouettes */
+    private function ombre(\GdImage $petit, array $silhouettes, float $dx, float $dy, int $alpha, int $passes): void
+    {
+        $k = self::TAILLE_FOND / self::TAILLE;
+        foreach ($silhouettes as $pts) {
+            $plat = array_merge(...array_map(static fn (array $p): array => [(int) round(($p[0] + $dx) * $k), (int) round(($p[1] + $dy) * $k)], $pts));
+            imagefilledpolygon($petit, $plat, $this->col(self::OMBRE, 127 - $alpha, $petit));
+        }
+        for ($i = 0; $i < $passes; ++$i) {
+            imagefilter($petit, IMG_FILTER_GAUSSIAN_BLUR);
+        }
+    }
+
+    /** Grain fin (pellicule) : tuile de bruit très translucide appliquée sur l'image réduite. */
+    private function grain(\GdImage $img, Randomizer $rng): void
+    {
+        $t = 256;
+        $tuile = imagecreatetruecolor($t, $t);
+        imagealphablending($tuile, false);
+        imagesavealpha($tuile, true);
+        for ($y = 0; $y < $t; ++$y) {
+            for ($x = 0; $x < $t; ++$x) {
+                $clair = $rng->getInt(0, 1) === 1;
+                $c = $clair ? 255 : 0;
+                imagesetpixel($tuile, $x, $y, (int) imagecolorallocatealpha($tuile, $c, $c, $c, $rng->getInt(121, 127)));
             }
-            imagefilledellipse($img, $x, $y, $r * 2, $r * 2, $this->col($img, $teinte, $rng->getInt(10, 70)));
         }
+        imagealphablending($img, true);
+        imagesettile($img, $tuile);
+        imagefilledrectangle($img, 0, 0, self::TAILLE_FINALE - 1, self::TAILLE_FINALE - 1, IMG_COLOR_TILED);
     }
 
     // ---------------------------------------------------------------- ocarina
 
-    private function ocarina(\GdImage $img, Randomizer $rng, array $accent, array $sec, array $matiere, float $sc, int $nTrous, bool $multi): array
+    /**
+     * @param Couleur $matiere
+     */
+    private function ocarina(Randomizer $rng, array $matiere, string $nature, float $sc, int $nTrous, bool $multi): \GdImage
     {
         $s = self::TAILLE;
-        $L = 0.46 * $s * $sc * ($multi ? 1.08 : 1.0);
-        $W = 0.34 * $s * $sc * ($multi ? 1.18 : 1.0);
-        $cx = $s * $rng->getFloat(0.46, 0.54);
-        $cy = $s * $rng->getFloat(0.44, 0.5);
-        $theta = deg2rad($rng->getInt(-30, 30));
+        $sc = 0.92 + ($sc - 1.0) * 0.45; // écarts de taille atténués : l'instrument doit toujours tenir dans le cadre
+        $L = 0.54 * $s * $sc * ($multi ? 1.06 : 1.0);
+        $W = 0.40 * $s * $sc * ($multi ? 1.14 : 1.0);
+        $cx = $s * $rng->getFloat(0.47, 0.53);
+        $cy = $s * $rng->getFloat(0.46, 0.50);
+        $theta = deg2rad($rng->getInt(-28, 28));
         $rep = $this->repere($cx, $cy, $theta);
-        $uMax = $L / 2 + $L * 0.24;
+        $uMax = $L / 2 + $L * 0.27;
+        $wBouche = $W * 0.3;
 
-        // Sol lumineux et aura.
-        $this->lueurSol($img, $cx, $s * 0.82, $s * 0.3 * $sc, $accent);
-        $this->aura($img, [[$cx, $cy, $W * 0.75 + 60]], $accent);
+        $silhouettes = [self::oeuf($rep, $L, $W), self::tube($rep, $L * 0.34, $uMax, $wBouche, $W * 0.26, 0)];
+        $img = $this->fond($silhouettes);
+        [$lu, $lv] = $this->lumiereLocale($rep);
+        $gloss = self::BRILLANCE[$nature];
+        $sombre = $this->tonSombre($matiere);
+        $clair = $this->melanger($matiere, self::IVOIRE, 0.22);
 
-        // Halo (formes élargies très transparentes), embouchure puis corps.
-        $bouche = static fn (float $m, float $vo = 0.0, float $k = 1.0): array => self::tube($rep, $L * 0.34, $uMax, $W * 0.27 * $k, $W * 0.23 * $k, $m, $vo);
-        foreach ([[90, 121], [64, 117], [42, 111], [24, 102], [12, 92]] as [$m, $a]) {
-            $this->remplir($img, self::oeuf($rep, $L, $W, $m), $accent, $a);
-            $this->remplir($img, $bouche($m), $accent, $a);
+        // Embouchure (sous le corps) : tube arrondi au bout, ombré comme un cylindre.
+        $nb = 30;
+        for ($i = 0; $i < $nb; ++$i) {
+            $t = $i / ($nb - 1);
+            $k = 1 - 0.86 * $t;
+            $decal = $lv * (1 - $k) * $wBouche * 0.3;
+            $pts = self::tubeArrondi($rep, $L * 0.34, $uMax, $wBouche * $k, $W * 0.26 * $k, $decal);
+            $this->remplir($img, $pts, $this->degrade($sombre, $matiere, $clair, $t ** 1.1));
+        }
+        $this->veines($img, $rng, $rep, $nature, $L * 0.34, $uMax, $wBouche, $W * 0.26, 14, $matiere);
+        $this->reflet($img, $rep, ($L * 0.34 + $uMax) / 2, $lv * $wBouche * 0.2, ($uMax - $L * 0.34) * 0.36, $wBouche * 0.07, $gloss);
+
+        // Corps : lumière réfléchie sur le bord opposé à la lumière, puis paliers vers le point le plus éclairé.
+        $this->remplir($img, self::oeuf($rep, $L, $W), $this->melanger($this->melanger($matiere, self::JADE, 0.3), self::OMBRE, 0.62));
+        $nb = 42;
+        for ($i = 0; $i < $nb; ++$i) {
+            $t = ($i + 1) / $nb;
+            $k = 0.992 - 0.85 * $t ** 0.92;
+            $dec = (1 - $k) * $W * 0.24;
+            $pts = self::decaler(self::oeuf($rep, $L * $k, $W * $k), self::LUMIERE[0] * $dec, self::LUMIERE[1] * $dec);
+            $this->remplir($img, $pts, $this->degrade($sombre, $matiere, $clair, $t ** 1.15));
         }
 
-        $sombre = $this->melanger($matiere, [12, 14, 50], 0.55);
-        $clair = $this->melanger($this->melanger($matiere, [255, 255, 255], 0.3), $accent, 0.12);
-        $lum = [-0.07 * $W, -0.08 * $W];
+        $this->texture($img, $rng, $rep, $nature, $matiere, $L, $W, 'ocarina');
 
-        // Embouchure (sous le corps), puis corps avec dégradé de volume.
-        for ($i = 0; $i < 5; ++$i) {
-            $k = 1 - $i * 0.17;
-            $this->remplir($img, $bouche(0, -$i * $W * 0.012, $k), $this->melanger($sombre, $clair, $i / 5));
-        }
-        for ($i = 0; $i < 10; ++$i) {
-            $k = 1 - $i * 0.085;
-            $pts = self::oeuf($rep, $L * $k, $W * $k, 0, $lum[0] * $i / 2.2, $lum[1] * $i / 2.2);
-            $this->remplir($img, $pts, $this->melanger($sombre, $clair, ($i / 9) ** 1.2));
-        }
-        // Reflet spéculaire.
-        $this->remplir($img, self::oeuf($rep, $L * 0.22, $W * 0.12, 0, -$L * 0.18, -$W * 0.3), [255, 255, 255], 98);
-
-        // Contours néon.
-        $this->contour($img, self::oeuf($rep, $L, $W), $accent, 7);
-        $this->contour($img, self::tube($rep, $L * 0.47, $uMax, $W * 0.27 * 0.9, $W * 0.23, 0), $accent, 5);
-        $this->contour($img, self::oeuf($rep, $L * 0.985, $W * 0.985, 0, 0, 0), [255, 255, 255], 1, 90);
-
-        // Évent de l'embouchure.
-        $this->remplir($img, self::tube($rep, $L * 0.5 + $L * 0.1, $L * 0.5 + $L * 0.19, $W * 0.13, $W * 0.13, 0), [10, 8, 30]);
+        // Reflets du vernis (sous les trous) : large et doux, puis point chaud.
+        $this->reflet($img, $rep, $lu * $L * 0.17, $lv * $W * 0.27, $L * 0.22, $W * 0.085, $gloss);
+        $this->reflet($img, $rep, $lu * $L * 0.2, $lv * $W * 0.3, $L * 0.07, $W * 0.032, $gloss * 1.2, 5);
 
         // Trous de jeu : rangées à l'intérieur du corps.
         $trousPos = [];
         $rangees = $nTrous <= 6 ? 1 : ($nTrous <= 12 ? 2 : 3);
         $reste = $nTrous;
         for ($r = 0; $r < $rangees; ++$r) {
-            $nb = (int) ceil($reste / ($rangees - $r));
-            $reste -= $nb;
+            $nbTrous = (int) ceil($reste / ($rangees - $r));
+            $reste -= $nbTrous;
             $v = $rangees === 1 ? 0.0 : (($r / ($rangees - 1)) - 0.5) * $W * 0.5;
             $v *= $rangees === 3 ? 1.05 : 1.0;
-            for ($i = 0; $i < $nb; ++$i) {
-                $u = $nb === 1 ? 0.0 : (-0.27 + 0.5 * $i / ($nb - 1)) * $L;
+            for ($i = 0; $i < $nbTrous; ++$i) {
+                $u = $nbTrous === 1 ? 0.0 : (-0.27 + 0.5 * $i / ($nbTrous - 1)) * $L;
                 $u += ($r % 2) * $L * 0.025;
-                $rayon = $W * (($i + $r) % 2 === 0 ? 0.062 : 0.046) * min(1.0, 7 / max($nb, 5) + 0.35);
+                $rayon = $W * (($i + $r) % 2 === 0 ? 0.062 : 0.046) * min(1.0, 7 / max($nbTrous, 5) + 0.35);
                 $trousPos[] = [$u, $v, $rayon];
             }
         }
         foreach ($trousPos as [$u, $v, $rayon]) {
-            [$x, $y] = $this->global($rep, $u, $v);
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($rayon * 3.6), (int) ($rayon * 3.6), $this->col($img, $accent, 92));
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($rayon * 2.2), (int) ($rayon * 2.2), $this->col($img, [8, 6, 26]));
-            imagesetthickness($img, 5);
-            imageellipse($img, (int) $x, (int) $y, (int) ($rayon * 2.2), (int) ($rayon * 2.2), $this->col($img, $accent));
-            imagesetthickness($img, 2);
-            imageellipse($img, (int) $x, (int) $y, (int) ($rayon * 2.2), (int) ($rayon * 2.2), $this->col($img, [255, 255, 255], 20));
-            imagesetthickness($img, 1);
+            $this->trou($img, $rep, $u, $v, $rayon, $matiere);
         }
 
-        // Runes gravées, placées sans chevaucher les trous.
-        $nRunes = $rng->getInt(3, 6);
-        $posees = [];
-        for ($essai = 0; $essai < 80 && \count($posees) < $nRunes; ++$essai) {
-            $u = $rng->getFloat(-0.4, 0.3) * $L;
-            $v = $rng->getFloat(-0.4, 0.4) * $W;
-            if (($u / ($L * 0.5)) ** 2 + ($v / ($W * 0.5)) ** 2 > 0.5) {
-                continue;
-            }
-            $taille = $W * $rng->getFloat(0.06, 0.085);
-            $libre = true;
-            foreach ($trousPos as [$tu, $tv, $tr]) {
-                $libre = $libre && hypot($u - $tu, $v - $tv) > $tr * 2.0 + $taille * 1.8;
-            }
-            foreach ($posees as [$pu, $pv]) {
-                $libre = $libre && hypot($u - $pu, $v - $pv) > $taille * 3.6;
-            }
-            if ($libre) {
-                $posees[] = [$u, $v];
-                $this->rune($img, $rep, $rng, $u, $v, $taille, $sec);
-            }
-        }
+        // Évent de l'embouchure : fente arrondie, bord inférieur éclairé.
+        $this->remplir($img, self::ellipse($rep, $L * 0.6, $W * 0.012, $L * 0.034, $W * 0.052), $this->melanger($matiere, self::IVOIRE, 0.35), 70);
+        $this->remplir($img, self::ellipse($rep, $L * 0.6, 0.0, $L * 0.03, $W * 0.045), $this->melanger(self::OMBRE, $matiere, 0.06));
 
-        // Circuits lumineux.
-        $this->circuits($img, $rep, $rng, $L, $W, $accent, $rng->getInt(2, 4), $trousPos);
-
-        return [[$cx, $cy, $W * 0.62], [$cx + ($L / 2 + $L * 0.1) * $rep[2], $cy + ($L / 2 + $L * 0.1) * $rep[3], $W * 0.28]];
+        return $img;
     }
 
     // ---------------------------------------------------------------- pipeau
 
-    private function pipeau(\GdImage $img, Randomizer $rng, array $accent, array $sec, array $matiere, float $sc, int $nTrous): array
+    /**
+     * @param Couleur $matiere
+     */
+    private function pipeau(Randomizer $rng, array $matiere, string $nature, float $sc, int $nTrous): \GdImage
     {
         $s = self::TAILLE;
-        $L = 1.0 * $s * min($sc, 1.1) * 0.95;
-        $w = 0.072 * $s * (0.9 + 0.1 * $sc);
+        $L = $s * min($sc, 1.1) * 0.9;
+        $w = 0.088 * $s * (0.9 + 0.1 * $sc);
         $wPied = $w * 1.3;
-        $cx = $s * $rng->getFloat(0.47, 0.53);
-        $cy = $s * $rng->getFloat(0.42, 0.48);
-        $theta = deg2rad(-$rng->getInt(30, 52));
+        $cx = $s * $rng->getFloat(0.48, 0.52);
+        $cy = $s * $rng->getFloat(0.46, 0.50);
+        $theta = deg2rad(-$rng->getInt(30, 50));
         $rep = $this->repere($cx, $cy, $theta);
         $largeur = static fn (float $u): float => $wPied + ($w - $wPied) * (($u + $L / 2) / $L);
         $uBec = $L * 0.33;
 
-        // Sol et aura le long du tube.
-        $this->lueurSol($img, $cx, $s * 0.82, $s * 0.28, $accent);
-        $centres = [];
-        for ($i = 0; $i <= 14; ++$i) {
-            [$x, $y] = $this->global($rep, -$L / 2 + $L * $i / 14, 0);
-            $centres[] = [$x, $y];
-        }
-        $this->aura($img, $centres, $accent, 0.9);
+        $silhouettes = [self::tube($rep, -$L / 2, $uBec, $wPied, $w, 0), self::tube($rep, $uBec, $L / 2, $w, $w * 0.78, 0)];
+        $img = $this->fond($silhouettes);
+        [, $lv] = $this->lumiereLocale($rep);
+        $gloss = self::BRILLANCE[$nature];
+        $sombre = $this->tonSombre($matiere);
+        $clair = $this->melanger($matiere, self::IVOIRE, 0.22);
 
-        // Halo du tube.
-        foreach ([[70, 120], [48, 115], [30, 108], [16, 98], [8, 88]] as [$m, $a]) {
-            $this->remplir($img, self::tube($rep, -$L / 2, $L / 2, $wPied, $w * 0.8, $m), $accent, $a);
+        // Corps du tube : cylindre ombré, dégradé en travers.
+        $nb = 34;
+        for ($i = 0; $i < $nb; ++$i) {
+            $t = $i / ($nb - 1);
+            $k = 1 - 0.9 * $t;
+            $decal = $lv * (1 - $k) * $w * 0.45;
+            $this->remplir($img, self::tube($rep, -$L / 2, $uBec, $wPied * $k, $w * $k, 0, $decal), $this->degrade($sombre, $matiere, $clair, $t ** 1.1));
         }
+        // Bec : même matière, légèrement plus clair et plus étroit.
+        $nbBec = 20;
+        for ($i = 0; $i < $nbBec; ++$i) {
+            $t = $i / ($nbBec - 1);
+            $k = 1 - 0.88 * $t;
+            $decal = $lv * (1 - $k) * $w * 0.45;
+            $this->remplir($img, self::tube($rep, $uBec, $L / 2, $w * $k, $w * 0.78 * $k, 0, $decal), $this->degrade($sombre, $this->melanger($matiere, self::IVOIRE, 0.07), $clair, $t ** 1.1));
+        }
+        $this->veines($img, $rng, $rep, $nature, -$L / 2, $L / 2, $wPied, $w * 0.78, 16, $matiere);
+        $this->texture($img, $rng, $rep, $nature, $matiere, $L, $w, 'pipeau');
 
-        $sombre = $this->melanger($matiere, [12, 14, 50], 0.55);
-        $clair = $this->melanger($this->melanger($matiere, [255, 255, 255], 0.3), $accent, 0.12);
-        // Corps du tube (dégradé : bandes plus claires vers la lumière).
-        for ($i = 0; $i < 8; ++$i) {
-            $k = 1 - $i * 0.11;
-            $this->remplir($img, self::tube($rep, -$L / 2, $uBec, $wPied * $k, $w * $k, 0, -$i * $w * 0.035), $this->melanger($sombre, $clair, ($i / 7) ** 1.1));
-        }
-        // Bec (plus clair, plus étroit, taillé en biseau).
-        $this->remplir($img, self::tube($rep, $uBec, $L / 2, $w, $w * 0.78, 0), $this->melanger($clair, [255, 255, 255], 0.25));
-        $this->remplir($img, self::tube($rep, $uBec + $L * 0.02, $L / 2 - $L * 0.03, $w * 0.6, $w * 0.4, 0, -$w * 0.1), [255, 255, 255], 100);
-        $this->contour($img, self::tube($rep, -$L / 2, $uBec, $wPied, $w, 0), $accent, 7);
-        $this->contour($img, self::tube($rep, $uBec, $L / 2, $w, $w * 0.78, 0), $accent, 6);
-        // Fenêtre (lumière) du bec.
-        $this->remplir($img, self::tube($rep, $uBec - $L * 0.01, $uBec + $L * 0.055, $w * 0.48, $w * 0.48, 0), [8, 6, 26]);
-        $this->contour($img, self::tube($rep, $uBec - $L * 0.01, $uBec + $L * 0.055, $w * 0.48, $w * 0.48, 0), $sec, 4);
+        // Fenêtre du bec : ouverture sombre, biseau éclairé (le « labium »).
+        $this->remplir($img, self::ellipse($rep, $uBec + $L * 0.022, $w * 0.02, $L * 0.036, $w * 0.27), $this->melanger($matiere, self::IVOIRE, 0.35), 70);
+        $this->remplir($img, self::ellipse($rep, $uBec + $L * 0.02, 0.0, $L * 0.032, $w * 0.24), $this->melanger(self::OMBRE, $matiere, 0.06));
+
+        // Reflets du vernis (sous les trous) : bande lumineuse du côté éclairé, rappel doux de l'autre côté.
+        $this->refletTube($img, $rep, -$L * 0.47, $uBec - $L * 0.04, $wPied, $w, $lv * 0.27, $gloss);
+        $this->refletTube($img, $rep, $uBec + $L * 0.01, $L / 2 - $L * 0.02, $w * 0.9, $w * 0.7, $lv * 0.27, $gloss * 0.8);
 
         // Trous alignés : un groupe de 3 puis un autre, avec un espace central.
         $uHaut = $uBec - $L * 0.1;
@@ -354,59 +361,207 @@ final class IllustrationInstrumentGenerator
             $trousPos[] = [$u, 0.0, $largeur($u) * 0.2];
         }
         foreach ($trousPos as [$u, $v, $rayon]) {
-            [$x, $y] = $this->global($rep, $u, $v);
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($rayon * 3.6), (int) ($rayon * 3.6), $this->col($img, $accent, 92));
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($rayon * 2.2), (int) ($rayon * 2.2), $this->col($img, [8, 6, 26]));
-            imagesetthickness($img, 4);
-            imageellipse($img, (int) $x, (int) $y, (int) ($rayon * 2.2), (int) ($rayon * 2.2), $this->col($img, $accent));
-            imagesetthickness($img, 1);
+            $this->trou($img, $rep, $u, $v, $rayon, $matiere);
         }
 
-        // Lignes de circuit néon de part et d'autre des trous.
-        foreach ([-1, 1] as $cote) {
-            $pts = [];
-            $u = -$L * 0.46;
-            while ($u < $uBec - $L * 0.03) {
-                $pts[] = [$u, $cote * $largeur($u) * 0.34];
-                $u += $L * $rng->getFloat(0.05, 0.12);
-                $pts[] = [$u, $cote * $largeur($u) * $rng->getFloat(0.3, 0.38)];
-            }
-            $this->polyligne($img, $rep, $pts, $sec, 5);
-            foreach ($pts as $i => [$pu, $pv]) {
-                if ($i % 3 === 0) {
-                    [$x, $y] = $this->global($rep, $pu, $pv);
-                    imagefilledellipse($img, (int) $x, (int) $y, 16, 16, $this->col($img, [255, 255, 255]));
-                }
-            }
-        }
-
-        // Bagues métalliques dorées (entre les trous et aux extrémités).
+        // Bagues de laiton : cylindres ombrés (entre les trous et aux extrémités).
         $bagues = [$uBec - $L * 0.008, ($trousPos[min(2, $nTrous - 1)][0] + $trousPos[min(3, $nTrous - 1)][0]) / 2, -$L * 0.485];
         foreach ($bagues as $ub) {
             $a = $ub - $L * 0.012;
             $b = $ub + $L * 0.012;
-            $or = [255, 200, 90];
-            $this->remplir($img, self::tube($rep, $a, $b, $largeur($a) * 1.16, $largeur($b) * 1.16, 14), $or, 115);
-            $this->remplir($img, self::tube($rep, $a, $b, $largeur($a) * 1.12, $largeur($b) * 1.12, 0), [150, 100, 25]);
-            $this->remplir($img, self::tube($rep, $a, $b, $largeur($a) * 0.9, $largeur($b) * 0.9, 0, -$w * 0.1), $or);
-            $this->remplir($img, self::tube($rep, $a, $b, $largeur($a) * 0.3, $largeur($b) * 0.3, 0, -$w * 0.3), [255, 245, 200]);
+            $laiton = $this->melanger([190, 140, 62], [120, 82, 32], 0.2);
+            $ombreLaiton = $this->tonSombre($laiton);
+            $clairLaiton = $this->melanger($laiton, self::IVOIRE, 0.3);
+            for ($i = 0; $i < 12; ++$i) {
+                $t = $i / 11;
+                $k = 1.14 - 0.9 * $t * 0.9;
+                $this->remplir($img, self::tube($rep, $a, $b, $largeur($a) * $k, $largeur($b) * $k, 0, $lv * (1.14 - $k) * $w * 0.3), $this->degrade($ombreLaiton, $laiton, $clairLaiton, $t));
+            }
         }
 
-        // Rune gravée près du pied.
-        $this->rune($img, $rep, $rng, -$L * 0.455, 0.0, $w * 0.085, $sec, false);
-
-        return array_map(static fn (array $c): array => [$c[0], $c[1], $w * 1.5], $centres);
+        return $img;
     }
 
-    // ---------------------------------------------------------------- éléments communs
+    // ---------------------------------------------------------------- matières
 
-    /** Repère local (centre, rotation) -> coordonnées globales. @return array{float, float, float, float} */
+    /**
+     * Texture de la matière sur le corps : cernes et variation de teinte du bois, mouchetures de la céramique.
+     *
+     * @param Repere  $rep
+     * @param Couleur $matiere
+     */
+    private function texture(\GdImage $img, Randomizer $rng, array $rep, string $nature, array $matiere, float $L, float $W, string $forme): void
+    {
+        $sombre = $this->melanger($matiere, self::OMBRE, 0.55);
+        $clair = $this->melanger($matiere, self::IVOIRE, 0.35);
+
+        if ($forme === 'ocarina' && $nature === 'bois') {
+            // Veinage en méridiens (bois tourné) : arcs d'une pointe à l'autre, avec de légères ondulations.
+            for ($j = 0; $j < 46; ++$j) {
+                $sv = $rng->getFloat(-0.94, 0.94);
+                $phase = $rng->getFloat(0, 6.28);
+                $couleur = $rng->getInt(0, 3) === 0 ? $clair : $sombre;
+                $alpha = $rng->getInt(98, 116);
+                $pts = [];
+                for ($k = 0; $k <= 36; ++$k) {
+                    $t = M_PI * $k / 36;
+                    $v = $sv * ($W / 2) * sin($t) * (1 - 0.3 * cos($t)) + sin($t * 5 + $phase) * $W * 0.006 * sin($t);
+                    $pts[] = [($L / 2) * 0.985 * cos($t), $v];
+                }
+                $this->polyligne($img, $rep, $pts, $couleur, $rng->getInt(2, 4), $alpha);
+            }
+        }
+
+        // Variations de teinte douces (taches allongées, très translucides), plus marquées pour la céramique.
+        $nb = $nature === 'bois' ? 7 : 9;
+        for ($j = 0; $j < $nb; ++$j) {
+            $a = $L * $rng->getFloat(0.08, 0.2);
+            $b = $W * $rng->getFloat(0.05, 0.11);
+            $cu = $rng->getFloat(-0.25, 0.25) * $L;
+            $cv = $rng->getFloat(-0.2, 0.2) * ($forme === 'ocarina' ? $W : $W * 0.6);
+            $couleur = $rng->getInt(0, 1) === 0 ? $sombre : $clair;
+            for ($i = 0; $i < 4; ++$i) {
+                $k = 1 - $i * 0.22;
+                $this->remplir($img, self::ellipse($rep, $cu, $cv, $a * $k, $b * $k), $couleur, 124);
+            }
+        }
+
+        if ($nature === 'email' || $nature === 'terre') {
+            // Mouchetures fines de l'émail ou de la terre (petits points sombres et clairs).
+            for ($j = 0; $j < 150; ++$j) {
+                $ang = $rng->getFloat(0, 6.283);
+                $rayon = sqrt($rng->getFloat(0, 0.8));
+                $u = cos($ang) * $rayon * $L * 0.5;
+                $v = sin($ang) * $rayon * $W * ($forme === 'ocarina' ? 0.5 : 0.35);
+                [$x, $y] = $this->global($rep, $u, $v);
+                $d = $rng->getInt(3, 7);
+                imagefilledellipse($img, (int) $x, (int) $y, $d, $d, $this->col($rng->getInt(0, 1) === 0 ? $sombre : $clair, $rng->getInt(104, 118), $img));
+            }
+        }
+    }
+
+    /**
+     * Veinage d'un tube (fils du bois parallèles à l'axe, qui suivent la conicité), brossage du laiton.
+     *
+     * @param Repere  $rep
+     * @param Couleur $matiere
+     */
+    private function veines(\GdImage $img, Randomizer $rng, array $rep, string $nature, float $u0, float $u1, float $w0, float $w1, int $nb, array $matiere): void
+    {
+        if ($nature !== 'bois' && $nature !== 'metal') {
+            return;
+        }
+        $sombre = $this->melanger($matiere, self::OMBRE, 0.55);
+        $clair = $this->melanger($matiere, self::IVOIRE, 0.35);
+        for ($j = 0; $j < $nb; ++$j) {
+            $sv = $rng->getFloat(-0.92, 0.92);
+            $phase = $rng->getFloat(0, 6.28);
+            $freq = $rng->getFloat(2.0, 5.0);
+            $pts = [];
+            for ($k = 0; $k <= 28; ++$k) {
+                $f = $k / 28;
+                $w = $w0 + ($w1 - $w0) * $f;
+                $pts[] = [$u0 + ($u1 - $u0) * $f, $sv * $w / 2 + sin($f * $freq * M_PI + $phase) * $w * 0.012];
+            }
+            $couleur = $rng->getInt(0, 3) === 0 ? $clair : $sombre;
+            $this->polyligne($img, $rep, $pts, $couleur, $rng->getInt(2, 4), $rng->getInt(92, 112));
+        }
+        // Pores : petits traits sombres courts dans le fil du bois.
+        for ($j = 0; $j < $nb * 5; ++$j) {
+            $f = $rng->getFloat(0.02, 0.9);
+            $w = $w0 + ($w1 - $w0) * $f;
+            $v = $rng->getFloat(-0.9, 0.9) * $w / 2;
+            $u = $u0 + ($u1 - $u0) * $f;
+            $this->polyligne($img, $rep, [[$u, $v], [$u + ($u1 - $u0) * $rng->getFloat(0.015, 0.05), $v]], $sombre, 2, $rng->getInt(96, 112));
+        }
+    }
+
+    /**
+     * Reflet spéculaire doux : empilement d'ellipses translucides, plus opaque au centre.
+     *
+     * @param Repere $rep
+     */
+    private function reflet(\GdImage $img, array $rep, float $cu, float $cv, float $a, float $b, float $brillance, int $paliers = 12): void
+    {
+        $opacite = (int) round(10 * $brillance);
+        for ($i = 0; $i < $paliers; ++$i) {
+            $k = 1 - $i / $paliers * 0.9;
+            $this->remplir($img, self::ellipse($rep, $cu, $cv, $a * $k, $b * $k), self::IVOIRE, 127 - $opacite);
+        }
+    }
+
+    /**
+     * Bande lumineuse le long d'un tube (côté éclairé) et rappel de lumière verte du côté opposé.
+     *
+     * @param Repere $rep
+     */
+    private function refletTube(\GdImage $img, array $rep, float $u0, float $u1, float $w0, float $w1, float $posV, float $brillance): void
+    {
+        $opacite = (int) round(12 * $brillance);
+        for ($i = 0; $i < 8; ++$i) {
+            $k = 0.34 - $i * 0.036;
+            $this->remplir($img, self::tube($rep, $u0, $u1, $w0 * $k, $w1 * $k, 0, $posV * (($w0 + $w1) / 2)), self::IVOIRE, 127 - $opacite);
+        }
+        $opposeV = -$posV * 1.7;
+        for ($i = 0; $i < 4; ++$i) {
+            $k = 0.12 - $i * 0.025;
+            $this->remplir($img, self::tube($rep, $u0, $u1, $w0 * $k, $w1 * $k, 0, $opposeV * (($w0 + $w1) / 2) * 0.5), $this->melanger(self::JADE, self::IVOIRE, 0.45), 127 - (int) round(6 * max(0.3, $brillance)));
+        }
+    }
+
+    /**
+     * Trou de jeu : ombre ambiante, lèvre éclairée en bas à droite, cavité sombre et paroi interne.
+     *
+     * @param Repere  $rep
+     * @param Couleur $matiere
+     */
+    private function trou(\GdImage $img, array $rep, float $u, float $v, float $rayon, array $matiere): void
+    {
+        [$x, $y] = $this->global($rep, $u, $v);
+        $x = (int) $x;
+        $y = (int) $y;
+        $r = $rayon;
+        $ombre = $this->melanger($matiere, self::OMBRE, 0.75);
+        foreach ([2.9, 2.6, 2.3] as $f) {
+            imagefilledellipse($img, $x, $y, (int) ($r * $f), (int) ($r * $f), $this->col($ombre, 118, $img));
+        }
+        imagefilledellipse($img, (int) ($x + $r * 0.12), (int) ($y + $r * 0.14), (int) ($r * 2.45), (int) ($r * 2.45), $this->col($this->melanger($matiere, self::IVOIRE, 0.5), 96, $img));
+        imagefilledellipse($img, $x, $y, (int) ($r * 2.2), (int) ($r * 2.2), $this->col($this->melanger($matiere, self::OMBRE, 0.82), 0, $img));
+        imagefilledellipse($img, (int) ($x + $r * 0.1), (int) ($y + $r * 0.12), (int) ($r * 1.95), (int) ($r * 1.95), $this->col($this->melanger($matiere, self::OMBRE, 0.62), 30, $img));
+        imagefilledellipse($img, (int) ($x - $r * 0.07), (int) ($y - $r * 0.08), (int) ($r * 1.7), (int) ($r * 1.7), $this->col(self::OMBRE, 0, $img));
+    }
+
+    // ---------------------------------------------------------------- géométrie
+
+    /**
+     * Repère local (centre, rotation) -> coordonnées globales.
+     *
+     * @return Repere
+     */
     private function repere(float $cx, float $cy, float $theta): array
     {
         return [$cx, $cy, cos($theta), sin($theta)];
     }
 
-    /** @return array{float, float} */
+    /**
+     * Composantes de la lumière dans le repère local (le long de l'axe, et en travers).
+     *
+     * @param Repere $rep
+     *
+     * @return array{float, float}
+     */
+    private function lumiereLocale(array $rep): array
+    {
+        [$lx, $ly] = self::LUMIERE;
+
+        return [$lx * $rep[2] + $ly * $rep[3], -$lx * $rep[3] + $ly * $rep[2]];
+    }
+
+    /**
+     * @param Repere $rep
+     *
+     * @return array{float, float}
+     */
     private function global(array $rep, float $u, float $v): array
     {
         return [$rep[0] + $u * $rep[2] - $v * $rep[3], $rep[1] + $u * $rep[3] + $v * $rep[2]];
@@ -415,28 +570,59 @@ final class IllustrationInstrumentGenerator
     /**
      * Contour en forme d'œuf (goutte arrondie, plus étroite côté embouchure, u > 0).
      *
-     * @return list<array{float, float}>
+     * @param Repere $rep
+     *
+     * @return Points
      */
-    private static function oeuf(array $rep, float $L, float $W, float $marge = 0, float $gx = 0, float $gy = 0): array
+    private static function oeuf(array $rep, float $L, float $W): array
     {
         $pts = [];
-        for ($i = 0; $i < 120; ++$i) {
-            $t = 2 * M_PI * $i / 120;
-            $u = ($L / 2 + $marge) * cos($t);
-            $v = ($W / 2 + $marge) * sin($t) * (1 - 0.3 * cos($t));
-            $pts[] = [
-                $rep[0] + ($u + $gx) * $rep[2] - ($v + $gy) * $rep[3],
-                $rep[1] + ($u + $gx) * $rep[3] + ($v + $gy) * $rep[2],
-            ];
+        for ($i = 0; $i < 160; ++$i) {
+            $t = 2 * M_PI * $i / 160;
+            $u = ($L / 2) * cos($t);
+            $v = ($W / 2) * sin($t) * (1 - 0.3 * cos($t));
+            $pts[] = [$rep[0] + $u * $rep[2] - $v * $rep[3], $rep[1] + $u * $rep[3] + $v * $rep[2]];
         }
 
         return $pts;
     }
 
     /**
+     * Ellipse en coordonnées locales (centre cu/cv, demi-axes a le long de l'axe et b en travers).
+     *
+     * @param Repere $rep
+     *
+     * @return Points
+     */
+    private static function ellipse(array $rep, float $cu, float $cv, float $a, float $b): array
+    {
+        $pts = [];
+        for ($i = 0; $i < 48; ++$i) {
+            $t = 2 * M_PI * $i / 48;
+            $u = $cu + $a * cos($t);
+            $v = $cv + $b * sin($t);
+            $pts[] = [$rep[0] + $u * $rep[2] - $v * $rep[3], $rep[1] + $u * $rep[3] + $v * $rep[2]];
+        }
+
+        return $pts;
+    }
+
+    /**
+     * @param Points $pts
+     *
+     * @return Points
+     */
+    private static function decaler(array $pts, float $dx, float $dy): array
+    {
+        return array_map(static fn (array $p): array => [$p[0] + $dx, $p[1] + $dy], $pts);
+    }
+
+    /**
      * Tube (trapèze) de u0 à u1, de largeurs w0 et w1, éventuellement élargi de $marge.
      *
-     * @return list<array{float, float}>
+     * @param Repere $rep
+     *
+     * @return Points
      */
     private static function tube(array $rep, float $u0, float $u1, float $w0, float $w1, float $marge, float $vDecal = 0.0): array
     {
@@ -453,148 +639,97 @@ final class IllustrationInstrumentGenerator
         );
     }
 
-    /** @param list<array{float, float}> $pts */
+    /**
+     * Tube dont l'extrémité (u1) est arrondie en demi-cercle.
+     *
+     * @param Repere $rep
+     *
+     * @return Points
+     */
+    private static function tubeArrondi(array $rep, float $u0, float $u1, float $w0, float $w1, float $vDecal): array
+    {
+        $local = [[$u0, -$w0 / 2 + $vDecal]];
+        $rayon = $w1 / 2;
+        $centre = $u1 - $rayon;
+        for ($i = 0; $i <= 16; ++$i) {
+            $a = -M_PI / 2 + M_PI * $i / 16;
+            $local[] = [$centre + $rayon * cos($a), $vDecal + $rayon * sin($a)];
+        }
+        $local[] = [$u0, $w0 / 2 + $vDecal];
+
+        return array_map(
+            static fn (array $p): array => [$rep[0] + $p[0] * $rep[2] - $p[1] * $rep[3], $rep[1] + $p[0] * $rep[3] + $p[1] * $rep[2]],
+            $local,
+        );
+    }
+
+    // ---------------------------------------------------------------- dessin
+
+    /**
+     * @param Points  $pts
+     * @param Couleur $couleur
+     */
     private function remplir(\GdImage $img, array $pts, array $couleur, int $alpha = 0): void
     {
-        imagefilledpolygon($img, array_merge(...array_map(static fn (array $p): array => [(int) $p[0], (int) $p[1]], $pts)), $this->col($img, $couleur, $alpha));
-    }
-
-    /** Contour néon : halo épais très transparent, trait coloré puis cœur clair. */
-    private function contour(\GdImage $img, array $pts, array $couleur, int $epaisseur, int $alphaCoeur = 40): void
-    {
-        $plat = array_merge(...array_map(static fn (array $p): array => [(int) $p[0], (int) $p[1]], $pts));
-        if ($epaisseur > 1) {
-            imagesetthickness($img, $epaisseur * 3);
-            imagepolygon($img, $plat, $this->col($img, $couleur, 100));
-            imagesetthickness($img, $epaisseur);
-            imagepolygon($img, $plat, $this->col($img, $couleur, 20));
-        }
-        imagesetthickness($img, max(2, (int) ($epaisseur / 2)));
-        imagepolygon($img, $plat, $this->col($img, $epaisseur > 1 ? $this->melanger($couleur, [255, 255, 255], 0.6) : $couleur, $alphaCoeur));
-        imagesetthickness($img, 1);
-    }
-
-    /** @param list<array{float, float}> $pointsLocaux */
-    private function polyligne(\GdImage $img, array $rep, array $pointsLocaux, array $couleur, int $epaisseur): void
-    {
-        $pts = array_map(fn (array $p): array => $this->global($rep, $p[0], $p[1]), $pointsLocaux);
-        for ($i = 1; $i < \count($pts); ++$i) {
-            imagesetthickness($img, $epaisseur * 3);
-            imageline($img, (int) $pts[$i - 1][0], (int) $pts[$i - 1][1], (int) $pts[$i][0], (int) $pts[$i][1], $this->col($img, $couleur, 96));
-            imagesetthickness($img, $epaisseur);
-            imageline($img, (int) $pts[$i - 1][0], (int) $pts[$i - 1][1], (int) $pts[$i][0], (int) $pts[$i][1], $this->col($img, $this->melanger($couleur, [255, 255, 255], 0.4), 10));
-        }
-        imagesetthickness($img, 1);
-    }
-
-    /** Rune : une hampe et quelques branches, avec halo. */
-    private function rune(\GdImage $img, array $rep, Randomizer $rng, float $u, float $v, float $t, array $couleur, bool $halo = true): void
-    {
-        $ancres = [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, -1], [0, 1], [0, 0]];
-        $traits = [[[0, -1], [0, 1]]];
-        for ($i = $rng->getInt(2, 4); $i > 0; --$i) {
-            $traits[] = [$ancres[$rng->getInt(0, 8)], $ancres[$rng->getInt(0, 8)]];
-        }
-        foreach ($traits as [$a, $b]) {
-            if ($a === $b) {
-                continue;
-            }
-            $this->polyligne($img, $rep, [[$u + $a[0] * $t, $v + $a[1] * $t * 1.5], [$u + $b[0] * $t, $v + $b[1] * $t * 1.5]], $couleur, $halo ? 7 : 6);
-        }
+        imagefilledpolygon($img, array_merge(...array_map(static fn (array $p): array => [(int) round($p[0]), (int) round($p[1])], $pts)), $this->col($couleur, $alpha, $img));
     }
 
     /**
-     * Circuits : marches aléatoires à angles droits ou à 45°, restant dans le corps, avec noeuds.
-     *
-     * @param list<array{float, float, float}> $trous
+     * @param Repere                    $rep
+     * @param list<array{float, float}> $pointsLocaux
+     * @param Couleur                   $couleur
      */
-    private function circuits(\GdImage $img, array $rep, Randomizer $rng, float $L, float $W, array $couleur, int $nb, array $trous): void
+    private function polyligne(\GdImage $img, array $rep, array $pointsLocaux, array $couleur, int $epaisseur, int $alpha): void
     {
-        for ($c = 0; $c < $nb; ++$c) {
-            $u = $rng->getFloat(-0.35, 0.3) * $L;
-            $v = $rng->getFloat(-0.3, 0.3) * $W;
-            $dir = $rng->getInt(0, 7);
-            $pts = [[$u, $v]];
-            for ($k = 0; $k < 5; ++$k) {
-                $dir = ($dir + $rng->getInt(-1, 1) + 8) % 8;
-                $pas = $L * $rng->getFloat(0.04, 0.09);
-                $nu = $u + $pas * cos($dir * M_PI / 4);
-                $nv = $v + $pas * sin($dir * M_PI / 4);
-                $dedans = ($nu / ($L * 0.5)) ** 2 + ($nv / ($W * 0.5)) ** 2 < 0.52;
-                foreach ($trous as [$tu, $tv, $tr]) {
-                    $dedans = $dedans && hypot($nu - $tu, $nv - $tv) > $tr * 2.6;
-                }
-                if (!$dedans) {
-                    break;
-                }
-                [$u, $v] = [$nu, $nv];
-                $pts[] = [$u, $v];
-            }
-            if (\count($pts) > 1) {
-                $this->polyligne($img, $rep, $pts, $couleur, 5);
-                [$x, $y] = $this->global($rep, $u, $v);
-                imagefilledellipse($img, (int) $x, (int) $y, 22, 22, $this->col($img, $couleur, 90));
-                imagefilledellipse($img, (int) $x, (int) $y, 11, 11, $this->col($img, [255, 255, 255]));
-            }
+        $pts = array_map(fn (array $p): array => $this->global($rep, $p[0], $p[1]), $pointsLocaux);
+        imagesetthickness($img, $epaisseur);
+        for ($i = 1; $i < \count($pts); ++$i) {
+            imageline($img, (int) $pts[$i - 1][0], (int) $pts[$i - 1][1], (int) $pts[$i][0], (int) $pts[$i][1], $this->col($couleur, $alpha, $img));
         }
-    }
-
-    /** Lueur douce autour de points (cercles très transparents superposés). */
-    private function aura(\GdImage $img, array $centres, array $couleur, float $force = 1.0): void
-    {
-        foreach ([300, 240, 190, 145, 105, 70] as $i => $rayon) {
-            foreach ($centres as [$x, $y]) {
-                imagefilledellipse($img, (int) $x, (int) $y, (int) ($rayon * 2 * $force), (int) ($rayon * 2 * $force), $this->col($img, $couleur, 121 - (int) ($i * 1.2)));
-            }
-        }
-    }
-
-    private function lueurSol(\GdImage $img, float $x, float $y, float $rayon, array $couleur): void
-    {
-        foreach ([1.0, 0.8, 0.6, 0.4, 0.22] as $k) {
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($rayon * 2 * $k), (int) ($rayon * 0.28 * $k), $this->col($img, $couleur, 100));
-        }
-    }
-
-    /** Étincelles magiques en étoile à quatre branches et poussières lumineuses. */
-    /** @param list<array{float, float, float}> $exclusions zones (x, y, rayon) à ne pas recouvrir */
-    private function etincelles(\GdImage $img, Randomizer $rng, array $accent, array $sec, array $exclusions): void
-    {
-        $nb = $rng->getInt(24, 44);
-        for ($i = 0; $i < $nb; ++$i) {
-            $x = $rng->getFloat(0.06, 0.94) * self::TAILLE;
-            $y = $rng->getFloat(0.06, 0.88) * self::TAILLE;
-            foreach ($exclusions as [$ex, $ey, $er]) {
-                if (hypot($x - $ex, $y - $ey) < $er) {
-                    continue 2;
-                }
-            }
-            $r = $rng->getFloat(10, 44) * (($i % 5 === 0) ? 1.7 : 1.0);
-            $couleur = [$accent, $sec, [255, 255, 255]][$i % 3];
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($r * 4.4), (int) ($r * 4.4), $this->col($img, $couleur, 123));
-            imagefilledellipse($img, (int) $x, (int) $y, (int) ($r * 2.6), (int) ($r * 2.6), $this->col($img, $couleur, 114));
-            $pts = [];
-            foreach ([[0, -1], [0.16, -0.16], [1, 0], [0.16, 0.16], [0, 1], [-0.16, 0.16], [-1, 0], [-0.16, -0.16]] as [$dx, $dy]) {
-                $pts[] = (int) ($x + $dx * $r);
-                $pts[] = (int) ($y + $dy * $r);
-            }
-            imagefilledpolygon($img, $pts, $this->col($img, $this->melanger($couleur, [255, 255, 255], 0.7)));
-        }
+        imagesetthickness($img, 1);
     }
 
     // ---------------------------------------------------------------- couleurs
 
-    /** @param array{int, int, int} $c */
-    private function col(\GdImage $img, array $c, int $alpha = 0): int
+    /**
+     * Ton d'ombre d'une matière : sombre, légèrement verdi par la lumière ambiante du fond.
+     *
+     * @param Couleur $matiere
+     *
+     * @return Couleur
+     */
+    private function tonSombre(array $matiere): array
+    {
+        return $this->melanger($this->melanger($matiere, self::OMBRE, 0.72), self::JADE, 0.1);
+    }
+
+    /**
+     * Dégradé à trois repères (ombre, ton moyen, lumière) : $t de 0 à 1.
+     *
+     * @param Couleur $sombre
+     * @param Couleur $moyen
+     * @param Couleur $clair
+     *
+     * @return Couleur
+     */
+    private function degrade(array $sombre, array $moyen, array $clair, float $t): array
+    {
+        return $t < 0.55
+            ? $this->melanger($sombre, $moyen, $t / 0.55)
+            : $this->melanger($moyen, $clair, ($t - 0.55) / 0.45);
+    }
+
+    /** @param Couleur $c */
+    private function col(array $c, int $alpha, \GdImage $img): int
     {
         return (int) imagecolorallocatealpha($img, $c[0], $c[1], $c[2], max(0, min(127, $alpha)));
     }
 
     /**
-     * @param array{int, int, int} $a
-     * @param array{int, int, int} $b
+     * @param Couleur $a
+     * @param Couleur $b
      *
-     * @return array{int, int, int}
+     * @return Couleur
      */
     private function melanger(array $a, array $b, float $t): array
     {

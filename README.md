@@ -6,7 +6,7 @@ Création d'un site d'e-commerce factice sur les instruments de musique pour les
 
 Choix de la famille ou des sortes d'instruments :
 
-Les flûtes, avec deux catégories pour commencer : les **ocarinas** et les **pipeaux**. Nom de la boutique : **Les Flûtes Magiques**.
+Les flûtes, avec deux catégories pour commencer : les **ocarinas** et les **pipeaux**. Nom de la boutique : **Sylphéa** (signature « L'art du souffle », accroche « Chaque souffle raconte une histoire »). La boutique s'appelait « Les Flûtes Magiques » avant le 2026-12-08.
 
 ## Liste des commandes claudes
 
@@ -44,6 +44,15 @@ En `WSL` sous Windows 11, utilisation d'images Docker
 - **Back-office :** `EasyAdminBundle` 5.
 
 **Environnements** : dev (Docker local) → préproduction (GitHub CI) | La production se fera dans un second temps.
+
+## Boutique et identité visuelle
+
+- **Accueil** (`/`) : héros « Chaque souffle raconte une histoire », une carte par collection (catégorie ayant au moins un produit actif), quatre nouveautés.
+- **Catalogue** (`/catalogue`, `/catalogue/categorie/{slug}`) : barre des collections, filtres « Trier par » (Nouveautés, Prix croissant, Prix décroissant, Nom) et « En stock seulement », 9 produits par page.
+- **Fiche produit** (`/produit/{id}`) : image, prix, disponibilité, instrument jouable (son coupé par défaut).
+- **Style** : palette bleu-vert, or et ivoire définie par les jetons CSS de `assets/styles/jetons.css`. Polices Cormorant Garamond et Inter, auto-hébergées dans `assets/fonts/` (aucun CDN).
+- **Images** : illustrations de démo générées par GD au format WebP ; miniatures Liip `product_thumb`, `product_medium` et `product_large`, appelées dans les gabarits par le filtre Twig `miniature_produit`.
+- Direction artistique complète : [ADR 0006](docs/architecture/decisions/0006-identite-visuelle-sylphea.md).
 
 ## Démarrage rapide (développement)
 

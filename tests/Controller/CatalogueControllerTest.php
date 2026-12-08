@@ -15,14 +15,6 @@ final class CatalogueControllerTest extends WebTestCase
     use Factories;
     use ResetDatabase;
 
-    public function testAccueilRedirigeVersLeCatalogue(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/');
-
-        self::assertResponseRedirects('/catalogue');
-    }
-
     public function testListeAfficheUniquementLesProduitsActifs(): void
     {
         $client = static::createClient();
@@ -38,6 +30,30 @@ final class CatalogueControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', "149,00\u{00A0}€");
         self::assertSelectorTextContains('body', 'Rupture de stock');
         self::assertSelectorTextNotContains('body', 'Caché');
+    }
+
+    public function testCarteIndisponibleAfficheUneSeuleMentionDeRupture(): void
+    {
+        $client = static::createClient();
+        ProductFactory::createOne(['category' => CategoryFactory::createOne(), 'name' => 'Épuisé', 'stock' => 0]);
+
+        $crawler = $client->request('GET', '/catalogue');
+
+        self::assertResponseIsSuccessful();
+        $carte = $crawler->filter('article.carte')->first();
+        self::assertSame(1, substr_count($carte->text(), 'Rupture de stock'), 'La carte ne doit contenir qu\'une occurrence.');
+        self::assertCount(1, $carte->filter('.rupture'));
+    }
+
+    public function testFicheIndisponibleAfficheUneSeuleMentionDeRupture(): void
+    {
+        $client = static::createClient();
+        $produit = ProductFactory::createOne(['name' => 'Épuisé', 'stock' => 0]);
+
+        $crawler = $client->request('GET', '/produit/'.$produit->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, substr_count($crawler->filter('body')->text(), 'Rupture de stock'));
     }
 
     public function testDetailAffichageEtStock(): void

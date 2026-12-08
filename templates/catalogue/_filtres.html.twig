@@ -1,0 +1,16 @@
+{# Tri et disponibilité : formulaire GET sans effet de bord, utilisable sans JavaScript. Pas d'envoi automatique (critère 3.2.2). #}
+<form class="filtres" method="get" aria-label="Trier et filtrer le catalogue">
+    <div class="filtres-champ">
+        <label for="filtre-tri">Trier par</label>
+        <select id="filtre-tri" name="tri">
+            {% for choix in enum_cases('App\\Enum\\TriCatalogue') %}
+                <option value="{{ choix.value }}"{{ requete.tri == choix ? ' selected' : '' }}>{{ choix.libelle }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <label class="filtres-case" for="filtre-stock">
+        <input type="checkbox" id="filtre-stock" name="enStock" value="1"{{ requete.enStock ? ' checked' : '' }}>
+        En stock seulement
+    </label>
+    <button type="submit" class="bouton bouton-secondaire">Appliquer</button>
+</form>

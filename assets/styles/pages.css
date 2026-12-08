@@ -1,0 +1,140 @@
+/*
+ * Mises en page propres à certaines pages : accueil (héros, collections, engagements)
+ * et bandeau de collection. Valeurs issues de jetons.css (ADR 0006).
+ */
+
+/* ---------- Accueil : héros ---------- */
+.heros {
+    position: relative;
+    overflow: hidden;
+    padding: var(--espace-8) 0 var(--espace-7);
+    background: linear-gradient(160deg, var(--couleur-jade) 0%, var(--couleur-fond) 85%);
+    border-bottom: 1px solid var(--couleur-bordure);
+}
+.heros-contenu { position: relative; z-index: 1; }
+.heros h1 { max-width: 14ch; font-size: var(--titre-1); font-weight: 500; margin-bottom: var(--espace-5); }
+.heros-intro { max-width: 36ch; font-size: var(--texte-l); color: var(--couleur-texte); margin-bottom: var(--espace-6); }
+.heros-actions { display: flex; flex-wrap: wrap; gap: var(--espace-3) var(--espace-4); }
+
+.heros-decor { position: absolute; inset: 0; pointer-events: none; }
+.heros-lune, .heros-branche { position: absolute; color: var(--couleur-bois-clair); }
+.heros-lune { right: -3rem; top: -2rem; width: 14rem; opacity: .25; }
+.heros-branche { display: none; right: 1rem; top: 0; width: 10rem; opacity: .5; }
+.heros-lune .ornement, .heros-branche .ornement { width: 100%; height: auto; }
+.heros-decor .ornement-coin { position: absolute; width: 2rem; height: 2rem; color: var(--couleur-bois-clair); opacity: .5; }
+.coin-hg { left: var(--marge-laterale); top: var(--espace-4); }
+.coin-hd { right: var(--marge-laterale); top: var(--espace-4); transform: scaleX(-1); }
+.coin-bg { left: var(--marge-laterale); bottom: var(--espace-4); transform: scaleY(-1); }
+.coin-bd { right: var(--marge-laterale); bottom: var(--espace-4); transform: scale(-1); }
+
+@media (min-width: 48rem) {
+    .heros { padding: var(--espace-9) 0 var(--espace-8); }
+    .heros-contenu { max-width: var(--largeur-conteneur); }
+    .heros-contenu > * { max-width: 58%; }
+    .heros-lune { right: 6%; top: 10%; width: 18rem; }
+    .heros-branche { display: block; right: 4%; width: 14rem; }
+}
+
+/* ---------- Sections ---------- */
+.section { padding-top: var(--espace-section); }
+.section:last-child { padding-bottom: var(--espace-section); }
+.titre-ornement { width: 7.5rem; margin: calc(-1 * var(--espace-2)) 0 var(--espace-6); color: var(--couleur-bois-clair); }
+.titre-ornement .ornement { width: 100%; height: auto; }
+.section-suite { margin: var(--espace-6) 0 0; text-align: center; }
+
+/* ---------- Accueil : collections ---------- */
+.grille-collections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-5); }
+@media (min-width: 40rem) { .grille-collections { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.carte-collection {
+    position: relative;
+    height: 100%;
+    background: var(--couleur-surface);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-moyen);
+    transition: transform var(--duree-moyenne) var(--courbe-douce), box-shadow var(--duree-moyenne) var(--courbe-douce);
+}
+.carte-collection:hover, .carte-collection:focus-within { background: var(--couleur-surface-2); box-shadow: var(--ombre-3); transform: translateY(-2px); }
+.carte-collection-lien { display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; }
+.carte-collection-lien:hover { color: inherit; }
+.carte-collection-lien:focus-visible { outline-offset: -2px; }
+.carte-collection .carte-media img, .carte-collection .carte-media .sans-image { aspect-ratio: 4 / 3; }
+.carte-collection .carte-corps { display: flex; flex-direction: column; gap: var(--espace-2); }
+.carte-collection-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--couleur-texte);
+}
+.carte-collection-action { margin-top: auto; padding-top: var(--espace-2); font-weight: 600; color: var(--couleur-or); }
+.carte-collection:hover .carte-collection-action { color: var(--couleur-or-clair); }
+
+/* ---------- Accueil : engagements ---------- */
+.engagements { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-6); margin-bottom: var(--espace-6); }
+.engagements h3 { margin-bottom: var(--espace-2); }
+.engagements p { margin: 0; max-width: 40ch; color: var(--couleur-texte); }
+@media (min-width: 48rem) { .engagements { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espace-7); } }
+
+/* ---------- Bandeau de collection (page d'une catégorie) ---------- */
+.bandeau-collection {
+    padding: var(--espace-6);
+    margin-bottom: var(--espace-6);
+    background: var(--couleur-jade);
+    border-radius: var(--rayon-grand);
+}
+.bandeau-collection h1 { margin-bottom: var(--espace-3); }
+.bandeau-collection p { max-width: 60ch; }
+.bandeau-decor { width: 7.5rem; color: var(--couleur-bois-clair); }
+.bandeau-decor .ornement { width: 100%; height: auto; }
+
+/* ---------- Catalogue : chapeau et filtres ---------- */
+.chapeau { max-width: 60ch; margin: 0 0 var(--espace-5); color: var(--couleur-discret); font-size: var(--texte-l); }
+.filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espace-3) var(--espace-5); margin: 0 0 var(--espace-6); }
+.filtres-champ { display: flex; flex-direction: column; gap: var(--espace-1); min-width: min(100%, 14rem); }
+.filtres label { font-size: var(--texte-s); font-weight: 500; color: var(--couleur-texte); }
+.filtres-case { display: inline-flex; align-items: center; gap: var(--espace-3); min-height: 44px; cursor: pointer; }
+
+/* ---------- Fiche produit ---------- */
+.fil-ariane ol { display: flex; flex-wrap: wrap; gap: var(--espace-1) 0; margin: 0; padding: 0; list-style: none; }
+.fil-ariane li + li::before { content: "\203A"; margin: 0 var(--espace-2); color: var(--couleur-discret); }
+.fil-ariane [aria-current="page"] { color: var(--couleur-texte); }
+
+/* Ordre du DOM = ordre visuel sur mobile : visuel, informations, instrument */
+.fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-6); }
+.fiche-visuel { position: relative; padding: var(--espace-3); }
+.fiche-visuel img, .fiche-visuel .sans-image { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--rayon-grand); }
+.fiche-coins { position: absolute; inset: 0; pointer-events: none; color: var(--couleur-bois-clair); }
+.fiche-coins .ornement-coin { position: absolute; width: 1.75rem; height: 1.75rem; opacity: .8; }
+.fiche-coins .coin-hg { left: 0; top: 0; }
+.fiche-coins .coin-hd { right: 0; top: 0; }
+.fiche-coins .coin-bg { left: 0; bottom: 0; }
+.fiche-coins .coin-bd { right: 0; bottom: 0; }
+
+.fiche-infos { min-width: 0; }
+.fiche-infos .surtitre a { color: var(--couleur-or); text-decoration: none; }
+.fiche-infos .surtitre a:hover { color: var(--couleur-or-clair); text-decoration: underline; }
+.fiche-infos h1 { margin-bottom: var(--espace-3); }
+.fiche .prix { font-family: var(--police-titre); font-size: var(--titre-3); margin: 0 0 var(--espace-3); }
+.fiche-filet { width: 12rem; margin: var(--espace-5) 0; color: var(--couleur-bois-clair); }
+.fiche-filet .ornement { width: 100%; height: auto; }
+.fiche-description { max-width: 65ch; }
+.reassurance { margin: var(--espace-5) 0 0; padding: 0; list-style: none; color: var(--couleur-discret); font-size: var(--texte-s); }
+.reassurance li { padding: var(--espace-1) 0 var(--espace-1) 1.4rem; position: relative; }
+.reassurance li::before { content: "\2713"; position: absolute; left: 0; color: var(--couleur-succes); }
+.fiche-instrument { min-width: 0; }
+
+@media (min-width: 64rem) {
+    .fiche {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-areas: "visuel visuel visuel visuel visuel visuel visuel infos infos infos infos infos" "instrument instrument instrument instrument instrument instrument instrument infos infos infos infos infos";
+        column-gap: var(--espace-7);
+        align-items: start;
+    }
+    .fiche-visuel { grid-area: visuel; }
+    .fiche-infos { grid-area: infos; position: sticky; top: calc(var(--hauteur-entete) + var(--espace-5)); }
+    .fiche-instrument { grid-area: instrument; }
+}
+
+@media (forced-colors: active) { .fiche-coins, .fiche-filet { display: none; } }

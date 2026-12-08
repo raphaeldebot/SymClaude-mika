@@ -4,7 +4,12 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}{{ nom_boutique }}{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%2290%22>🎶</text></svg>">
+        <meta name="description" content="{% block meta_description %}{{ nom_boutique }} : flûtes choisies pour les passionnés de musique et les collectionneurs. Boutique de démonstration.{% endblock %}">
+        <meta name="theme-color" content="#141813">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        {# Polices préchargées avant importmap() : l'URL doit être celle réécrite par AssetMapper dans le CSS #}
+        <link rel="preload" href="{{ asset('fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="{{ asset('fonts/cormorant-garamond-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
         {% block stylesheets %}{% endblock %}
 
         {% block javascripts %}
@@ -12,20 +17,28 @@
         {% endblock %}
     </head>
     <body>
-        {# Fond décoratif persistant entre les navigations Turbo (grille, nébuleuse, étoiles) #}
-        <div class="fond" id="fond-decoratif" aria-hidden="true" data-turbo-permanent>
-            <div class="fond-nebuleuse"></div>
-            <canvas class="fond-etoiles" data-controller="starfield"></canvas>
-            <div class="fond-horizon"><div class="fond-grille"></div></div>
-            <div class="fond-scan"></div>
-        </div>
+        <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
-        <header class="entete">
-            <div class="conteneur">
-                <a class="marque" href="{{ path('app_accueil') }}"><span class="marque-glyphe" aria-hidden="true">&#9672;</span><span class="marque-texte" data-texte="{{ nom_boutique }}">{{ nom_boutique }}</span></a>
-                <nav class="navigation" aria-label="Navigation principale">
+        <header class="entete" data-controller="menu">
+            <div class="conteneur entete-barre">
+                <a class="marque" href="{{ path('app_accueil') }}">
+                    {{ include('_partiels/logo.html.twig') }}
+                    <span class="marque-texte">
+                        <span class="marque-nom">{{ nom_boutique }}<span class="sr-only"> — accueil</span></span>
+                        <span class="marque-signature" aria-hidden="true">{{ signature_boutique }}</span>
+                    </span>
+                </a>
+
+                {# Ordre DOM = ordre visuel du bureau (marque, navigation, actions) ; le bouton Menu précède le panneau qu'il commande (la grille CSS le place) #}
+                <button type="button" class="bouton-menu" data-menu-target="bouton" data-action="menu#basculer"
+                        aria-expanded="false" aria-controls="navigation-principale">
+                    <svg class="icone-traits" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    <svg class="icone-croix" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                    <span>Menu</span>
+                </button>
+
+                <nav class="navigation" id="navigation-principale" data-menu-target="panneau" aria-label="Navigation principale">
                     <a href="{{ path('app_catalogue') }}" aria-current="{{ app.current_route in ['app_catalogue', 'app_catalogue_categorie', 'app_produit'] ? 'page' : 'false' }}">Catalogue</a>
-                    {% block nav_panier %}<twig:CartCounter />{% endblock %}
                     {% block nav_compte %}
                         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
                             {% if is_granted('ROLE_ADMIN') %}
@@ -42,25 +55,44 @@
                         {% endif %}
                     {% endblock %}
                 </nav>
-                <button type="button" class="bouton-son" data-controller="son-interrupteur"
-                        data-action="click->son-interrupteur#basculer"
-                        aria-pressed="false" aria-label="Activer les sons" title="Activer les sons">
-                    <span class="bouton-son-icone" aria-hidden="true" data-son-interrupteur-target="icone">&#128263;</span>
-                </button>
-            </div>
+
+                <div class="entete-actions">
+                    {% block nav_panier %}<twig:CartCounter />{% endblock %}
+                    <button type="button" class="bouton-son" data-controller="son-interrupteur"
+                            data-action="click->son-interrupteur#basculer"
+                            aria-pressed="false" aria-label="Activer les sons" title="Activer les sons">
+                        <svg class="icone-son-coupe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+                        <svg class="icone-son-actif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+                    </button>
+                </div>
         </header>
 
-        <main class="conteneur">
-            {% for type, messages in app.flashes %}
-                {% for message in messages %}
-                    <p class="flash flash-{{ type }}" role="status">{{ message }}</p>
-                {% endfor %}
-            {% endfor %}
-            {% block body %}{% endblock %}
+        <main id="contenu" tabindex="-1">
+            {% set messagesFlash = app.flashes %}
+            {% if messagesFlash is not empty %}
+                <div class="conteneur zone-flash">
+                    {% for type, messages in messagesFlash %}
+                        {% for message in messages %}
+                            <p class="flash flash-{{ type }}" role="status">{{ message }}</p>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% block cadre %}<div class="conteneur page">{% block body %}{% endblock %}</div>{% endblock %}
         </main>
 
         <footer class="pied">
-            <div class="conteneur">&copy; {{ nom_boutique }} : boutique de démonstration, aucun achat réel.</div>
+            <div class="conteneur pied-contenu">
+                <div class="pied-marque">
+                    {{ include('_partiels/logo.html.twig') }}
+                    <div>
+                        <span class="pied-nom">{{ nom_boutique }}</span>
+                        <span class="pied-signature">{{ signature_boutique }}</span>
+                    </div>
+                </div>
+                <div class="pied-ornement">{{ include('_ornements/filet.svg.twig') }}</div>
+                <p class="pied-mention">&copy; {{ nom_boutique }} : boutique de démonstration, aucun achat réel.</p>
+            </div>
         </footer>
     </body>
 </html>

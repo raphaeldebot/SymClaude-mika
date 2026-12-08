@@ -3,7 +3,7 @@
  * Module partagé (singleton) : état « son activé » mémorisé dans localStorage, un seul
  * instrument audible à la fois, phrase mélodique déterministe par produit.
  */
-const CLE_STOCKAGE = 'flutes-son-actif';
+const CLE_STOCKAGE = 'sylphea-son-actif';
 const GAIN_MAITRE = 0.25;
 
 let actif = lireStockage();

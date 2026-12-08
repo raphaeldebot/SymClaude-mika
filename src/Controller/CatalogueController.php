@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\CatalogueQuery;
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Repository\CategoryRepository;
 use App\Repository\ProductRepository;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,15 +19,21 @@ use Symfony\Component\Routing\Requirement\Requirement;
 final class CatalogueController extends AbstractController
 {
     private const PRODUITS_PAR_PAGE = 9;
+    private const NOUVEAUTES_ACCUEIL = 4;
 
-    public function __construct(private readonly ProductRepository $produits)
-    {
+    public function __construct(
+        private readonly ProductRepository $produits,
+        private readonly CategoryRepository $categories,
+    ) {
     }
 
     #[Route('/', name: 'app_accueil', methods: ['GET'])]
     public function accueil(): Response
     {
-        return $this->redirectToRoute('app_catalogue');
+        return $this->render('accueil/index.html.twig', [
+            'collections' => $this->categories->listerCollections(),
+            'nouveautes' => $this->produits->derniersActifs(self::NOUVEAUTES_ACCUEIL),
+        ]);
     }
 
     #[Route('/catalogue', name: 'app_catalogue', methods: ['GET'])]
@@ -51,11 +58,13 @@ final class CatalogueController extends AbstractController
 
     private function afficherListe(CatalogueQuery $requete, ?Category $categorie): Response
     {
-        $page = $this->produits->paginerActifs($requete->page, self::PRODUITS_PAR_PAGE, $categorie);
+        $page = $this->produits->paginerActifs($requete->page, self::PRODUITS_PAR_PAGE, $categorie, $requete->tri, $requete->enStock);
 
         return $this->render('catalogue/liste.html.twig', [
             'produits' => $page,
             'categorie' => $categorie,
+            'collections' => $this->categories->listerCollections(),
+            'requete' => $requete,
             'pageCourante' => $requete->page,
             'nbPages' => max(1, (int) ceil(\count($page) / self::PRODUITS_PAR_PAGE)),
         ]);

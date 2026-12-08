@@ -33,7 +33,7 @@ Le service MariaDB est joint par `127.0.0.1:3306` (port publié sur le runner). 
 1b. `composer audit --locked` et `php bin/console importmap:audit` (avis de sécurité des dépendances PHP et JS ; la CI échoue si une faille connue est signalée).
 2. Création de `public/uploads/products` (non versionné ; Liip y lit ses sources).
 3. `php bin/console cache:warm --env=dev` : PHPStan lit `var/cache/dev/App_KernelDevDebugContainer.xml`.
-4. `composer phpstan` (niveau 6 sur `src/`, baseline limitée).
+4. `composer phpstan` (niveau 6 sur `src/`, sans baseline).
 5. `lint:container`, puis `lint:container` en prod (`APP_ENV=prod APP_DEBUG=0 APP_SECRET=ci-test-secret TRUSTED_HOSTS='^localhost$'` : vérifie la compilation et la résolution des variables d'environnement de production), `lint:twig templates/`, `lint:yaml config/ .github/`.
 6. `doctrine:database:create --env=test --if-not-exists` puis `doctrine:migrations:migrate --env=test -n` : les migrations sont jouées sur une base vide. Foundry (`reset.mode: auto`) refait ensuite cette opération avant les tests.
 7. `doctrine:schema:validate --env=test` : le mapping et les migrations doivent être synchrones.

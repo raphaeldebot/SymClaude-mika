@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Enum\TriCatalogue;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
@@ -24,24 +25,58 @@ class ProductRepository extends ServiceEntityRepository
     }
 
     /**
-     * Produits actifs, du plus récent au plus ancien, paginés, éventuellement filtrés par catégorie.
+     * Produits actifs, paginés, éventuellement filtrés par catégorie et par disponibilité.
+     * Le tri est fixé par l'enum (liste blanche) : aucune entrée utilisateur n'entre dans le DQL.
      *
      * @return Paginator<Product>
      */
-    public function paginerActifs(int $page, int $parPage, ?Category $categorie = null): Paginator
-    {
-        $qb = $this->creerQueryBuilderActifs()
-            ->addSelect('c')
-            ->orderBy('p.createdAt', 'DESC')
-            ->addOrderBy('p.id', 'DESC')
+    public function paginerActifs(
+        int $page,
+        int $parPage,
+        ?Category $categorie = null,
+        TriCatalogue $tri = TriCatalogue::Nouveautes,
+        bool $enStockSeulement = false,
+    ): Paginator {
+        $qb = $this->creerQueryBuilderActifs()->addSelect('c');
+
+        match ($tri) {
+            TriCatalogue::Nouveautes => $qb->orderBy('p.createdAt', 'DESC'),
+            TriCatalogue::PrixCroissant => $qb->orderBy('p.priceInCents', 'ASC')->addOrderBy('p.createdAt', 'DESC'),
+            TriCatalogue::PrixDecroissant => $qb->orderBy('p.priceInCents', 'DESC')->addOrderBy('p.createdAt', 'DESC'),
+            TriCatalogue::Nom => $qb->orderBy('p.name', 'ASC'),
+        };
+        // Départage final : pagination stable.
+        $qb->addOrderBy('p.id', 'DESC')
             ->setFirstResult(max(0, $page - 1) * $parPage)
             ->setMaxResults($parPage);
 
         if (null !== $categorie) {
             $qb->andWhere('p.category = :categorie')->setParameter('categorie', $categorie->getId(), 'uuid');
         }
+        if ($enStockSeulement) {
+            $qb->andWhere('p.stock > 0');
+        }
 
         return new Paginator($qb, false);
+    }
+
+    /**
+     * Les produits actifs les plus récents (nouveautés de l'accueil).
+     *
+     * @return list<Product>
+     */
+    public function derniersActifs(int $nombre): array
+    {
+        /** @var list<Product> $produits */
+        $produits = $this->creerQueryBuilderActifs()
+            ->addSelect('c')
+            ->orderBy('p.createdAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults(max(1, $nombre))
+            ->getQuery()
+            ->getResult();
+
+        return $produits;
     }
 
     /** Un produit actif par identifiant, ou null (produit inconnu, inactif ou UUID invalide). */

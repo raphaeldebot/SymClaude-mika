@@ -10,7 +10,7 @@
         <ul class="lignes-panier">
             {% for ligne in this.lignes %}
                 {% set produit = ligne.produit %}
-                <li class="ligne-panier" data-live-id="ligne-{{ produit.id }}" style="--i: {{ loop.index0 }}">
+                <li class="ligne-panier" data-live-id="ligne-{{ produit.id }}">
                     {% set image = vich_uploader_asset(produit, 'imageFile') %}
                     {% if image %}
                         <img src="{{ image|miniature_produit('product_thumb') }}" alt="{{ produit.name }}" width="80" height="80" loading="lazy">

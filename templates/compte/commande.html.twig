@@ -24,7 +24,7 @@
     <h2>Articles</h2>
     <ul class="lignes-panier">
         {% for ligne in commande.items %}
-            <li class="ligne-panier" style="--i: {{ loop.index0 }}">
+            <li class="ligne-panier">
                 {% set image = url_image_snapshot(ligne.productImage) %}
                 {% if image %}
                     <img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="72" height="72" loading="lazy">

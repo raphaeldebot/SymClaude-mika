@@ -8,8 +8,10 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
     # Nom de la boutique (global Twig « nom_boutique » et expéditeur des emails).
-    app.nom_boutique: 'Les Flûtes Magiques'
-    app.email_expediteur: 'boutique@lesflutesmagiques.example'
+    app.nom_boutique: 'Sylphéa'
+    # Signature de la marque (global Twig « signature_boutique »).
+    app.signature_boutique: "L'art du souffle"
+    app.email_expediteur: 'boutique@sylphea.example'
     # Préfixe public des images de produits (identique au « uri_prefix » du mapping Vich « products »).
     app.uri_images_produits: '/uploads/products'
     # Interrupteur de la banque factice (ADR 0004) : false par défaut, true en dev/test via .env.dev et .env.test.

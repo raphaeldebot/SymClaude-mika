@@ -1,0 +1,87 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ nom_boutique }} · {{ signature_boutique }}{% endblock %}
+{% block meta_description %}{{ nom_boutique }}, {{ signature_boutique|lower }} : des flûtes choisies pour les passionnés de musique et les collectionneurs. Boutique de démonstration.{% endblock %}
+
+{% block cadre %}
+    <section class="heros" aria-labelledby="titre-heros">
+        <div class="heros-decor" aria-hidden="true">
+            <div class="heros-lune">{{ include('_ornements/lune.svg.twig') }}</div>
+            <div class="heros-branche">{{ include('_ornements/branche.svg.twig') }}</div>
+            {{ include('_ornements/coins.svg.twig') }}
+        </div>
+        <div class="conteneur heros-contenu">
+            <p class="surtitre heros-surtitre">{{ signature_boutique }}</p>
+            <h1 id="titre-heros">Chaque souffle raconte une histoire</h1>
+            <p class="heros-intro">Des flûtes choisies pour les passionnés de musique et les collectionneurs.</p>
+            <div class="heros-actions">
+                {% if collections is not empty %}
+                    <a class="bouton" href="#collections">Découvrir les collections</a>
+                {% endif %}
+                <a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Voir tout le catalogue</a>
+            </div>
+        </div>
+    </section>
+
+    {% if collections is not empty %}
+        <section class="section conteneur" id="collections" aria-labelledby="titre-collections">
+            <h2 id="titre-collections">Les collections</h2>
+            <div class="titre-ornement">{{ include('_ornements/volute.svg.twig') }}</div>
+            <div class="grille-collections">
+                {% for collection in collections %}
+                    <article class="carte-collection">
+                        <a class="carte-collection-lien" href="{{ path('app_catalogue_categorie', {slug: collection.categorie.slug}) }}">
+                            <span class="carte-media">
+                                {% if collection.image %}
+                                    <img src="{{ collection.image|miniature_produit('product_thumb') }}" alt="" width="300" height="300" loading="lazy" decoding="async">
+                                {% else %}
+                                    <span class="sans-image">Pas d'image</span>
+                                {% endif %}
+                            </span>
+                            <span class="carte-corps">
+                                <h3 class="carte-titre">{{ collection.categorie.name }}</h3>
+                                {% if collection.categorie.description %}
+                                    <span class="carte-collection-description">{{ collection.categorie.description }}</span>
+                                {% endif %}
+                                <span class="discret">{{ collection.nombreProduits }} pièce{{ collection.nombreProduits > 1 ? 's' : '' }}</span>
+                                <span class="carte-collection-action">Explorer la collection<span class="sr-only"> {{ collection.categorie.name }}</span> &rarr;</span>
+                            </span>
+                        </a>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if nouveautes is not empty %}
+        <section class="section conteneur" aria-labelledby="titre-nouveautes">
+            <h2 id="titre-nouveautes">Nouveautés</h2>
+            <ul class="grille grille-nouveautes">
+                {% for produit in nouveautes %}
+                    <li>{{ include('catalogue/_carte_produit.html.twig', {produit: produit, niveau_titre: 3, prioritaire: false}) }}</li>
+                {% endfor %}
+            </ul>
+            <p class="section-suite"><a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Voir tout le catalogue</a></p>
+        </section>
+    {% endif %}
+
+    <section class="section conteneur" aria-labelledby="titre-art">
+        <h2 id="titre-art">{{ signature_boutique }}</h2>
+        <div class="titre-ornement">{{ include('_ornements/filet.svg.twig') }}</div>
+        <div class="engagements">
+            <article>
+                <h3>Choisies une à une</h3>
+                <p>Chaque flûte du catalogue est sélectionnée pour sa justesse, son timbre et le soin de sa fabrication.</p>
+            </article>
+            <article>
+                <h3>Bois, terre et céramique</h3>
+                <p>Des matières naturelles travaillées à la main, qui donnent à chaque instrument sa voix et son caractère.</p>
+            </article>
+            <article>
+                <h3>Écoutez avant de choisir</h3>
+                <p>Sur chaque fiche, un instrument jouable permet d'essayer quelques notes avant de commander.</p>
+            </article>
+        </div>
+        <p class="discret">Textes de présentation fictifs : {{ nom_boutique }} est une boutique de démonstration.</p>
+    </section>
+{% endblock %}

@@ -1,8 +1,8 @@
 # Architecture applicative
 
-Vue d'ensemble de la boutique « Les Flûtes Magiques » (démonstrateur e-commerce, Symfony 7.4 LTS, PHP 8.5, MariaDB 11.4). Ce document décrit le code tel qu'il existe ; les décisions et leurs alternatives sont dans les ADR de [`decisions/`](decisions/), le schéma SQL dans [database-schema.md](database-schema.md), l'environnement Docker dans [docker-setup.md](../devops/docker-setup.md).
+Vue d'ensemble de la boutique « Sylphéa » (signature « L'art du souffle »), anciennement « Les Flûtes Magiques » (renommée le 2026-12-08), démonstrateur e-commerce, Symfony 7.4 LTS, PHP 8.5, MariaDB 11.4. Ce document décrit le code tel qu'il existe ; les décisions et leurs alternatives sont dans les ADR de [`decisions/`](decisions/), le schéma SQL dans [database-schema.md](database-schema.md), l'environnement Docker dans [docker-setup.md](../devops/docker-setup.md).
 
-Périmètre fonctionnel : catalogue (catégories « Ocarina » et « Pipeau »), compte client obligatoire, panier de session, tunnel de commande, paiement **simulé** (banque factice), back-office EasyAdmin. Aucun achat réel, aucune passerelle externe (Stripe est prévu, derrière l'interface `PaymentGatewayInterface`).
+Périmètre fonctionnel : accueil avec collections, catalogue (collections « Ocarina » et « Pipeau », tri et filtre en stock), compte client obligatoire, panier de session, tunnel de commande, paiement **simulé** (banque factice), back-office EasyAdmin. Aucun achat réel, aucune passerelle externe (Stripe est prévu, derrière l'interface `PaymentGatewayInterface`).
 
 ## 1. Couches
 
@@ -144,11 +144,16 @@ Décision : [ADR 0005](decisions/0005-back-office-easyadmin.md). EasyAdmin 5.10.
 - Les actions d'administration suivent le schéma « page de confirmation en GET sans effet, application en POST avec CSRF ».
 - Le statut n'est jamais éditable depuis le formulaire : il ne change que par le workflow.
 
-## 8. Catalogue et images
+## 8. Accueil, catalogue et images
 
-- Routes publiques : `/` et `/catalogue` (`app_accueil`, `app_catalogue`), `/catalogue/categorie/{slug}`, `/produit/{id}` (UUID). Seuls les produits actifs sont affichés.
-- Images : `VichUploaderBundle`, mapping `products` (`public/uploads/products/`, namer `SmartUniqueNamer`). `delete_on_update` et `delete_on_remove` sont à `false` : l'image d'un snapshot de commande reste disponible.
-- Miniatures : `LiipImagineBundle` avec le pilote `gd`, filtres `product_thumb` (300×300, outbound) et `product_large` (800×800, inset). Nginx sert `/uploads/products/` directement (cache 7 jours).
+- Routes publiques : `/` (`app_accueil`, page d'accueil), `/catalogue` (`app_catalogue`), `/catalogue/categorie/{slug}` (`app_catalogue_categorie`), `/produit/{id}` (UUID). Seuls les produits actifs sont affichés.
+- Accueil : `CatalogueController::accueil()` passe au gabarit `listerCollections()` (`CategoryRepository` : une entrée par catégorie ayant au moins un produit actif, avec le nombre de produits actifs et l'image du produit actif le plus récent) et `derniersActifs(4)` (`ProductRepository`). Aucune logique dans le contrôleur.
+- Filtres : `CatalogueQuery` (DTO `#[MapQueryString]`) porte `page`, `tri` (enum `App\Enum\TriCatalogue` : `nouveautes` par défaut, `prix-croissant`, `prix-decroissant`, `nom`) et `enStock` (booléen). `ProductRepository::paginerActifs()` choisit l'ordre par `match` sur l'enum (liste blanche, aucune chaîne utilisateur dans le DQL) ; une valeur de `tri` inconnue donne 404. Les liens de pagination conservent `tri` et `enStock`. Pas de filtre par tonalité ni par matériau : ces informations ne sont pas modélisées (ADR 0001).
+- Pagination : 9 produits par page (`CatalogueController::PRODUITS_PAR_PAGE`).
+- Images : `VichUploaderBundle`, mapping `products` (`public/uploads/products/`, namer `SmartUniqueNamer`). `delete_on_update` et `delete_on_remove` sont à `false` : l'image d'un snapshot de commande reste disponible. Les illustrations de démo sont écrites directement en WebP par `IllustrationInstrumentGenerator` (extension `.webp`, nom `md5('illustration-v3|'.$nom)`).
+- Miniatures : `LiipImagineBundle` avec le pilote `gd` (`config/packages/liip_imagine.yaml`) : `product_thumb` (300×300, outbound), `product_medium` (600×600, outbound, qualité 80) et `product_large` (800×800, inset). Les gabarits n'appellent pas Liip directement : ils passent par le filtre Twig `miniature_produit` (`src/Twig/ImageProduitExtension.php`), qui accepte un nom de fichier nu. Pas de `format: webp` ni de `webp.generate` dans les jeux de filtres : les dérivés gardent le format et l'extension de leur source.
+- Srcset : cartes (`product_thumb` 300w, `product_medium` 600w, `sizes` selon la largeur) ; fiche (`product_large` 800w, `product_medium` 600w).
+- Nginx sert `/uploads/products/` directement (cache 7 jours).
 
 ## 9. Messagerie : outbox Doctrine et worker
 
@@ -184,10 +189,22 @@ Canaux Monolog (`config/packages/monolog.yaml`) :
 
 Le canal `admin` enregistre l'identifiant de l'administrateur et de la commande, ainsi que les statuts avant et après (`CommandeAdminService::journaliser()`).
 
-## 12. Points ouverts
+## 12. Front-end et identité visuelle
 
-- Filtre de catégories dans le catalogue : le contrôleur ne fournit pas encore la liste des catégories au gabarit.
+Direction artistique : [ADR 0006](decisions/0006-identite-visuelle-sylphea.md) (remplace la direction néon du 2026-12-02).
+
+- **Marque** : `app.nom_boutique` (« Sylphéa », `config/services.yaml`) est exposé en global Twig `nom_boutique` ; `app.signature_boutique` (« L'art du souffle ») en global `signature_boutique` (`config/packages/twig.yaml`). L'accroche « Chaque souffle raconte une histoire » est écrite dans `accueil/index.html.twig`. Le titre du back-office est « Sylphéa — Administration » (`DashboardController`) ; le thème EasyAdmin reste le thème standard.
+- **Feuilles de style** : importées dans `assets/app.js`, dans l'ordre `styles/jetons.css` (variables : couleurs sémantiques, échelle typographique, espacements, rayons, ombres, durées), `base.css`, `composants.css`, `pages.css` (accueil, bandeau de collection, fiche), `animations.css`.
+- **Polices** : Cormorant Garamond (titres) et Inter (texte), fichiers variables dans `assets/fonts/`, déclarés par `@font-face` dans `jetons.css` et préchargés dans `templates/base.html.twig`. Aucune requête externe.
+- **Gabarits** : `accueil/index.html.twig` ; `catalogue/_carte_produit.html.twig` (carte commune à l'accueil et au catalogue) ; `catalogue/liste.html.twig` (barre des collections, bandeau de collection) ; `catalogue/_filtres.html.twig` ; `catalogue/detail.html.twig`. Logo : `_partiels/logo.html.twig`. Ornements SVG en ligne : `_ornements/*.svg.twig`. Favicon : `public/favicon.svg`.
+- **JavaScript** : contrôleurs Stimulus `menu_controller.js` (menu mobile), `son-interrupteur_controller.js` (bouton son), `son_controller.js` (joue la flûte d'une carte au survol ou au focus), `instrument_controller.js` (panneau « Essayez l'instrument »), `pop_controller.js` (animation du badge du panier). Le son reste coupé par défaut : `flute_synth.js` ne l'active que si `localStorage` contient `'1'`.
+- **Mouvement** : `assets/styles/animations.css` désactive les animations sous `prefers-reduced-motion: reduce`.
+
+## 13. Points ouverts
+
+- Textes de la section « L'art du souffle » de l'accueil (« Choisies une à une », « Bois, terre et céramique », « Écoutez avant de choisir ») : fictifs, à valider par le propriétaire de la boutique.
+- Email de confirmation : non restylé aux couleurs de Sylphéa.
 - Expiration des commandes abandonnées en `pending_payment` : hors périmètre à ce jour.
-- Traductions (anglais, allemand, néerlandais) : prévues, non mises en œuvre. Les libellés d'état passent déjà par le traducteur (`order.status.*`).
+- Traductions (anglais, allemand, néerlandais) : prévues, non mises en œuvre. Les libellés d'état passent déjà par le traducteur (`order.status.*`) ; la signature et l'accroche de l'accueil sont encore écrites en français dans les gabarits.
 - Conditions générales de vente : pas de page à ce jour (case à définir).
-- Étape 13 de `PLAN.md` (CI GitHub Actions, préproduction VPS) : à faire. Les documents `docs/devops/github-actions.md` et `docs/devops/vps-preprod.md` ne sont pas encore rédigés.
+- Préproduction VPS : `docs/devops/vps-preprod.md` n'est pas encore rédigé (CI : voir `docs/devops/github-actions.md`).

@@ -48,7 +48,7 @@ final class DashboardController extends AbstractDashboardController
     public function configureDashboard(): Dashboard
     {
         return Dashboard::new()
-            ->setTitle('Les Flûtes Magiques — Administration');
+            ->setTitle('Sylphéa — Administration');
     }
 
     public function configureAssets(): Assets

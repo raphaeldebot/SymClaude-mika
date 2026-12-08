@@ -18,7 +18,7 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [x] Choisir la **famille d'instruments** : les **pipeaux** (fait le 2026-11-30), élargie aux **flûtes** le 2026-12-02 (catégories Ocarina et Pipeau, boutique « Les Flûtes Magiques »).
+- [x] Choisir la **famille d'instruments** : les **pipeaux** (fait le 2026-11-30), élargie aux **flûtes** le 2026-12-02 (catégories Ocarina et Pipeau, boutique « Les Flûtes Magiques », renommée Sylphéa le 2026-12-08).
 - [x] Définir le **public cible** : passionnés de musique et **collectionneurs** (fait le 2026-11-30).
 - [x] Lister les **langues étrangères** de la future traduction : **anglais, allemand, néerlandais** (fait le 2026-11-30).
 - [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions ») et dans le `README.md` (fait le 2026-11-30).
