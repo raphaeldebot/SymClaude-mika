@@ -1,0 +1,120 @@
+# CI = environnement de préproduction : lint, analyse statique, migrations sur base éphémère, tests.
+# Aucun secret n'est nécessaire : tout est éphémère (base MariaDB du runner, APP_SECRET de test).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Annule les exécutions obsolètes d'une même branche / PR.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Annulation limitée aux pull requests : un push sur une branche n'interrompt jamais l'exécution précédente.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  qualite-et-tests:
+    name: Lint, PHPStan, migrations, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      database:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+          --health-start-period=30s
+
+    env:
+      APP_ENV: dev
+      # Base éphémère du runner : l'utilisateur root peut créer app_test (suffixe « _test » ajouté en env test).
+      DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+      MAILER_DSN: 'null://null'
+      LOCK_DSN: flock
+      COMPOSER_NO_INTERACTION: '1'
+
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Installation de PHP 8.5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          # Mêmes extensions que docker/php/Dockerfile (+ ctype, iconv, mbstring requis par Symfony/Composer).
+          extensions: ctype, iconv, intl, mbstring, pdo_mysql, gd, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Validation de composer.json et du verrou
+        run: composer validate --strict --no-check-publish
+
+      - name: Dépendances Composer
+        run: composer install --prefer-dist --no-progress
+
+      - name: Audit des dépendances Composer
+        run: composer audit --locked
+
+      - name: Audit des dépendances JavaScript (importmap)
+        run: php bin/console importmap:audit
+
+      - name: Dossier des images produits
+        run: mkdir -p public/uploads/products
+
+      # PHPStan lit le conteneur compilé de dev (var/cache/dev/App_KernelDevDebugContainer.xml).
+      - name: Réchauffement du cache de dev
+        run: php bin/console cache:warm --env=dev
+
+      - name: PHPStan
+        run: composer phpstan
+
+      - name: Lint du conteneur
+        run: php bin/console lint:container
+
+      # Compile le conteneur en prod : vérifie que les variables d'environnement requises (TRUSTED_HOSTS…) se résolvent.
+      - name: Lint du conteneur en production
+        run: php bin/console lint:container
+        env:
+          APP_ENV: prod
+          APP_DEBUG: '0'
+          APP_SECRET: ci-test-secret
+          TRUSTED_HOSTS: '^localhost$'
+
+      - name: Lint Twig
+        run: php bin/console lint:twig templates/
+
+      - name: Lint YAML
+        run: php bin/console lint:yaml config/ .github/
+
+      - name: Base de test, migrations
+        run: |
+          php bin/console doctrine:database:create --env=test --if-not-exists
+          php bin/console doctrine:migrations:migrate --env=test -n
+
+      - name: Validation du schéma
+        run: php bin/console doctrine:schema:validate --env=test
+
+      - name: Tests PHPUnit
+        run: php bin/phpunit

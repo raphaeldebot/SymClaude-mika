@@ -23,3 +23,18 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+
+when@prod:
+    framework:
+        # Hôtes acceptés : UNE expression régulière ancrée (^...$), alternatives séparées par « | »
+        # (ex. '^preprod\.example\.org$'). Sans ancres, « example.org.evil.tld » passerait.
+        trusted_hosts: '%env(TRUSTED_HOSTS)%'
+        # Proxys inverses de confiance : SYMFONY_TRUSTED_PROXIES = IP exacte du proxy TLS (jamais REMOTE_ADDR
+        # ni un CIDR large). Absente = aucun proxy de confiance (valeur sûre par défaut).
+        # X-Forwarded-Host et -Port ne sont volontairement pas lus : le proxy transmet l'en-tête Host
+        # d'origine (proxy_set_header Host $host), validé par trusted_hosts.
+        trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+        session:
+            cookie_secure: true
+            cookie_httponly: true
+            cookie_samesite: lax
