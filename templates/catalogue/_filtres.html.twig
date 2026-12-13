@@ -1,5 +1,7 @@
-{# Tri et disponibilité : formulaire GET sans effet de bord, utilisable sans JavaScript. Pas d'envoi automatique (critère 3.2.2). #}
+{# Tri et disponibilité : formulaire GET sans effet de bord, utilisable sans JavaScript. Pas d'envoi automatique (critère 3.2.2).
+   La recherche en cours est conservée par un champ caché. Paramètre : lien_reinitialisation (URL sans filtre). #}
 <form class="filtres" method="get" aria-label="Trier et filtrer le catalogue">
+    {% if requete.q %}<input type="hidden" name="q" value="{{ requete.q }}">{% endif %}
     <div class="filtres-champ">
         <label for="filtre-tri">Trier par</label>
         <select id="filtre-tri" name="tri">
@@ -8,9 +10,26 @@
             {% endfor %}
         </select>
     </div>
+    <fieldset class="filtres-prix">
+        <legend>Prix (en euros)</legend>
+        <div class="filtres-champ">
+            <label for="filtre-prix-min">Minimum</label>
+            <input type="text" id="filtre-prix-min" name="prixMin" value="{{ requete.prixMin }}" inputmode="decimal" autocomplete="off"
+                   maxlength="10" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" placeholder="0" aria-describedby="filtre-prix-aide">
+        </div>
+        <div class="filtres-champ">
+            <label for="filtre-prix-max">Maximum</label>
+            <input type="text" id="filtre-prix-max" name="prixMax" value="{{ requete.prixMax }}" inputmode="decimal" autocomplete="off"
+                   maxlength="10" pattern="[0-9]{1,7}([.,][0-9]{1,2})?" placeholder="100000" aria-describedby="filtre-prix-aide">
+        </div>
+        <p class="discret filtres-aide" id="filtre-prix-aide">Montants en euros, par exemple 25 ou 25,50. Bornes incluses.</p>
+    </fieldset>
     <label class="filtres-case" for="filtre-stock">
         <input type="checkbox" id="filtre-stock" name="enStock" value="1"{{ requete.enStock ? ' checked' : '' }}>
         En stock seulement
     </label>
     <button type="submit" class="bouton bouton-secondaire">Appliquer</button>
+    {% if requete.estFiltre %}
+        <a class="lien-reinitialisation" href="{{ lien_reinitialisation }}">Réinitialiser les filtres</a>
+    {% endif %}
 </form>

@@ -30,6 +30,13 @@
 }
 .flash { animation: flash-entree var(--duree-moyenne) var(--courbe-douce) both; }
 
+/* Message d'ajout au panier : apparition puis disparition par opacité (la place reste réservée) */
+@keyframes message-ajout {
+    0% { opacity: 0; transform: translateY(-4px); }
+    8%, 80% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+}
+
 /* ---------- Badge du panier (pop_controller rejoue .pop au changement de valeur) ---------- */
 @keyframes pop-valeur {
     0% { transform: scale(1); }
@@ -84,6 +91,8 @@
         scroll-behavior: auto !important;
     }
     html { scroll-behavior: auto; }
+    /* Sans animation, le message reste affiché jusqu'au prochain rendu */
+    .ajout-message .flash { animation: none; }
     .carte:hover, .carte:focus-within,
     .carte:hover .carte-media img, .carte:focus-within .carte-media img { transform: none; }
     .heros-surtitre, .heros h1, .heros-intro, .heros-actions { animation: none; }

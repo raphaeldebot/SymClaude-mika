@@ -89,11 +89,21 @@
 .bandeau-decor { width: 7.5rem; color: var(--couleur-bois-clair); }
 .bandeau-decor .ornement { width: 100%; height: auto; }
 
+/* ---------- Guide de choix ---------- */
+.guide { max-width: 60ch; }
+.guide section { margin: 0 0 var(--espace-6); }
+.guide ul { padding-left: var(--espace-5); }
+
 /* ---------- Catalogue : chapeau et filtres ---------- */
 .chapeau { max-width: 60ch; margin: 0 0 var(--espace-5); color: var(--couleur-discret); font-size: var(--texte-l); }
 .filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espace-3) var(--espace-5); margin: 0 0 var(--espace-6); }
 .filtres-champ { display: flex; flex-direction: column; gap: var(--espace-1); min-width: min(100%, 14rem); }
 .filtres label { font-size: var(--texte-s); font-weight: 500; color: var(--couleur-texte); }
+.filtres-prix { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espace-2) var(--espace-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.filtres-prix legend { padding: 0; margin: 0 0 var(--espace-1); font-size: var(--texte-s); font-weight: 500; color: var(--couleur-texte); }
+.filtres-prix .filtres-champ { min-width: 0; width: 7.5rem; }
+.filtres-prix input { width: 100%; }
+.filtres-aide { flex-basis: 100%; margin: 0; font-size: var(--texte-s); }
 .filtres-case { display: inline-flex; align-items: center; gap: var(--espace-3); min-height: 44px; cursor: pointer; }
 
 /* ---------- Fiche produit ---------- */
@@ -138,3 +148,27 @@
 }
 
 @media (forced-colors: active) { .fiche-coins, .fiche-filet { display: none; } }
+
+/* ---------- Pages d'erreur (404, 500) : gabarits autonomes ---------- */
+.page-erreur { max-width: 40rem; padding-block: var(--espace-section); text-align: center; }
+.page-erreur .bouton { display: inline-flex; }
+
+/* ---------- Pages à formulaire centré (inscription) ---------- */
+.page-formulaire { max-width: 36rem; margin-inline: auto; padding-block: var(--espace-6) var(--espace-7); }
+.page-formulaire-entete { margin-bottom: var(--espace-5); text-align: center; }
+.page-formulaire-entete h1 { margin-bottom: var(--espace-2); }
+.page-formulaire-intro { margin: 0; color: var(--couleur-discret); }
+.page-formulaire form { max-width: none; box-shadow: var(--ombre-2); }
+.page-formulaire-pied { text-align: center; color: var(--couleur-discret); }
+
+/* ---------- Catalogue : résultats, réinitialisation, état vide ---------- */
+.nb-resultats { margin: 0 0 var(--espace-4); }
+.bandeau-collection .nb-resultats { margin-bottom: var(--espace-3); }
+.lien-reinitialisation { display: inline-flex; align-items: center; min-height: 44px; color: var(--couleur-or); }
+.lien-reinitialisation:hover { color: var(--couleur-or-clair); }
+.etat-vide { max-width: 40rem; margin: var(--espace-6) 0; padding: var(--espace-5); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-grand); background: var(--couleur-surface); }
+.etat-vide h2 { margin-bottom: var(--espace-3); }
+.etat-vide-actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); }
+.dispo { margin-top: var(--espace-1); font-size: var(--texte-xs); }
+.dispo-faible { color: var(--couleur-avert); }
+.dispo-faible::before { content: "\25B2\00a0"; }

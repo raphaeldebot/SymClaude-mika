@@ -119,4 +119,4 @@ Les emails de confirmation ne partent pas pendant la requête : ils sont placés
 | Mailpit vide | Voir §5 (worker). Mailpit est sur `http://localhost:8025`, le SMTP interne sur `mailer:1025`. |
 | Modification de code non visible | Attendre 2 s (revalidation OPcache), rafraîchir. Si ce n'est pas suffisant : `docker compose restart php nginx`. |
 
-Pour les réglages de performance du bind mount Windows (volumes nommés, OPcache, pool php-fpm, canal `doctrine` exclu du journal), voir [performance-dev.md](performance-dev.md).
+Pour les réglages de performance du bind mount Windows (volumes nommés, OPcache, pool php-fpm, canal `doctrine` exclu du journal), voir [performance-dev.md](performance-dev.md). Compression gzip et en-têtes de cache de nginx (`/assets/`, `/media/cache/`, `/uploads/products/`), mesures avant/après et options pour la cause racine (9p + debug) : [performance-sylphea.md](performance-sylphea.md). Après une modification de `docker/nginx/default.conf` : `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`.

@@ -135,7 +135,7 @@ main:focus { outline: none; }
 .entete-barre {
     display: grid;
     grid-template-columns: 1fr auto auto;
-    grid-template-areas: "marque menu actions" "navigation navigation navigation";
+    grid-template-areas: "marque menu actions" "panneau panneau panneau";
     align-items: center;
     gap: var(--espace-1) var(--espace-4);
     min-height: var(--hauteur-entete);
@@ -174,7 +174,12 @@ main:focus { outline: none; }
 .bouton-menu { grid-area: menu; }
 .entete-actions { grid-area: actions; display: flex; align-items: center; gap: var(--espace-2); }
 
-/* Navigation : dépliée par défaut (sans JavaScript), repliable une fois le contrôleur connecté */
+/*
+ * Panneau (recherche, navigation, compte) : déplié par défaut (sans JavaScript), repliable sous 48 rem
+ * une fois le contrôleur connecté. Dès 48 rem il disparaît de la mise en page (display: contents) :
+ * ses enfants se placent directement dans la grille de l'en-tête.
+ */
+.panneau { grid-area: panneau; display: flex; flex-direction: column; gap: var(--espace-2); }
 .navigation {
     grid-area: navigation;
     display: flex;
@@ -183,6 +188,48 @@ main:focus { outline: none; }
     gap: 0 var(--espace-4);
     margin: 0;
 }
+.navigation-compte { grid-area: compte; }
+.icone-nav { width: 1.25rem; height: 1.25rem; flex: none; }
+.salutation {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-2);
+    min-height: 44px;
+    font-size: var(--texte-s);
+    color: var(--couleur-discret);
+}
+
+/* Recherche : formulaire GET (champ + bouton), sans JavaScript */
+.recherche { grid-area: recherche; display: flex; align-items: stretch; width: 100%; max-width: 26rem; margin: 0; }
+.recherche input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: .5rem .8rem;
+    border: 1px solid var(--couleur-bordure-controle);
+    border-right: 0;
+    border-radius: var(--rayon-moyen) 0 0 var(--rayon-moyen);
+    background: var(--couleur-fond);
+    color: var(--couleur-texte);
+    font: inherit;
+    font-size: var(--texte-s);
+    caret-color: var(--couleur-or);
+}
+.recherche input[type="search"]::placeholder { color: var(--couleur-discret); opacity: 1; }
+.bouton-recherche {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--couleur-texte);
+    background: transparent;
+    border: 1px solid var(--couleur-bordure-controle);
+    border-radius: 0 var(--rayon-moyen) var(--rayon-moyen) 0;
+    cursor: pointer;
+}
+.bouton-recherche:hover { color: var(--couleur-or-clair); border-color: var(--couleur-or); }
 .navigation a,
 .navigation button {
     position: relative;
@@ -247,16 +294,14 @@ main:focus { outline: none; }
 
 @media (max-width: 47.999rem) {
     /* Panneau replié : superposé sous l'en-tête, retiré de l'ordre de tabulation quand il est fermé */
-    .entete[data-menu-pret] .navigation {
+    .entete[data-menu-pret] .panneau {
         position: absolute;
         left: 0;
         right: 0;
         top: 100%;
         z-index: 21;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-        padding: var(--espace-2) var(--marge-laterale) var(--espace-4);
+        gap: var(--espace-3);
+        padding: var(--espace-3) var(--marge-laterale) var(--espace-4);
         background: var(--couleur-surface-2);
         border-bottom: 1px solid var(--couleur-bordure);
         visibility: hidden;
@@ -267,26 +312,39 @@ main:focus { outline: none; }
             transform var(--duree-moyenne) var(--courbe-douce),
             visibility 0s linear var(--duree-moyenne);
     }
-    .entete[data-menu-pret][data-menu-ouvert] .navigation {
+    .entete[data-menu-pret][data-menu-ouvert] .panneau {
         visibility: visible;
         opacity: 1;
         transform: none;
         transition-delay: 0s;
     }
+    .recherche { max-width: none; }
+    .entete[data-menu-pret] .navigation { flex-direction: column; align-items: stretch; gap: 0; }
     .entete[data-menu-pret] .navigation a,
     .entete[data-menu-pret] .navigation button { min-height: 48px; width: 100%; border-bottom: 1px solid var(--couleur-bordure); }
     .entete[data-menu-pret] .navigation a[aria-current="page"]::after { display: none; }
     .entete[data-menu-pret] .navigation a[aria-current="page"] { color: var(--couleur-or); font-weight: 600; }
     .entete[data-menu-pret] .navigation .form-deconnexion { display: block; }
+    .entete[data-menu-pret] .salutation { border-bottom: 1px solid var(--couleur-bordure); }
+    /* Libellé du panier réservé aux lecteurs d'écran sur petit écran (l'icône et le compteur restent visibles) */
+    .compteur-panier .libelle-nav { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 @media (min-width: 48rem) {
+    /* En-tête sur deux rangées : marque et recherche ; navigation, compte, panier et son */
+    :root { --hauteur-entete: 7.25rem; }
     .entete-barre {
-        grid-template-columns: auto 1fr auto;
-        grid-template-areas: "marque navigation actions";
-        gap: var(--espace-5);
+        grid-template-columns: auto 1fr auto auto;
+        grid-template-areas:
+            "marque recherche recherche recherche"
+            "navigation navigation compte actions";
+        gap: var(--espace-1) var(--espace-5);
+        min-height: 0;
     }
-    .navigation { justify-content: flex-start; gap: 0 var(--espace-5); padding-left: var(--espace-4); }
+    .panneau { display: contents; }
+    .recherche { justify-self: end; }
+    .navigation { justify-content: flex-start; gap: 0 var(--espace-5); }
+    .navigation-compte { justify-content: flex-end; gap: 0 var(--espace-4); }
     .bouton-menu { display: none !important; }
     .marque-signature { display: block; }
 }
@@ -312,6 +370,12 @@ main:focus { outline: none; }
     color: var(--couleur-or);
 }
 .pied-mention { margin: 0; }
+.pied-navigations { display: flex; flex-wrap: wrap; gap: var(--espace-5) var(--espace-8); }
+.pied-navigations ul { margin: 0; padding: 0; list-style: none; }
+.pied-titre { margin: 0 0 var(--espace-2); font-family: var(--police-titre); font-size: 1.25rem; font-weight: 600; color: var(--couleur-or); }
+.pied-navigations a { display: inline-flex; align-items: center; min-height: 44px; color: var(--couleur-texte); text-decoration: none; }
+.pied-navigations a:hover { color: var(--couleur-or-clair); text-decoration: underline; }
+.pied-navigations a[aria-current="page"] { color: var(--couleur-or); }
 .pied-ornement { width: 100%; max-width: 18rem; color: var(--couleur-bois-clair); }
 
 /* ---------- Ornements SVG décoratifs ---------- */

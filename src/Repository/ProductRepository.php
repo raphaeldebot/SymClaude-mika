@@ -19,6 +19,8 @@ use Symfony\Component\Uid\Uuid;
  */
 class ProductRepository extends ServiceEntityRepository
 {
+    private const MOTS_RECHERCHE_MAX = 6;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Product::class);
@@ -27,6 +29,7 @@ class ProductRepository extends ServiceEntityRepository
     /**
      * Produits actifs, paginés, éventuellement filtrés par catégorie et par disponibilité.
      * Le tri est fixé par l'enum (liste blanche) : aucune entrée utilisateur n'entre dans le DQL.
+     * La recherche libre passe uniquement par des paramètres liés (voir appliquerRecherche()).
      *
      * @return Paginator<Product>
      */
@@ -36,6 +39,9 @@ class ProductRepository extends ServiceEntityRepository
         ?Category $categorie = null,
         TriCatalogue $tri = TriCatalogue::Nouveautes,
         bool $enStockSeulement = false,
+        ?string $recherche = null,
+        ?int $prixMinEnCentimes = null,
+        ?int $prixMaxEnCentimes = null,
     ): Paginator {
         $qb = $this->creerQueryBuilderActifs()->addSelect('c');
 
@@ -56,6 +62,14 @@ class ProductRepository extends ServiceEntityRepository
         if ($enStockSeulement) {
             $qb->andWhere('p.stock > 0');
         }
+        // Tranche de prix en centimes, bornes incluses, toujours en paramètres liés.
+        if (null !== $prixMinEnCentimes) {
+            $qb->andWhere('p.priceInCents >= :prixMin')->setParameter('prixMin', $prixMinEnCentimes);
+        }
+        if (null !== $prixMaxEnCentimes) {
+            $qb->andWhere('p.priceInCents <= :prixMax')->setParameter('prixMax', $prixMaxEnCentimes);
+        }
+        $this->appliquerRecherche($qb, $recherche);
 
         return new Paginator($qb, false);
     }
@@ -73,6 +87,37 @@ class ProductRepository extends ServiceEntityRepository
             ->orderBy('p.createdAt', 'DESC')
             ->addOrderBy('p.id', 'DESC')
             ->setMaxResults(max(1, $nombre))
+            ->getQuery()
+            ->getResult();
+
+        return $produits;
+    }
+
+    /**
+     * Suggestions pour la fiche d'un produit : autres produits actifs de la même catégorie,
+     * en stock d'abord puis du plus récent au plus ancien (ordre déterministe), en une seule requête.
+     *
+     * @return list<Product>
+     */
+    public function suggerer(Product $produit, int $limite = 4): array
+    {
+        $categorie = $produit->getCategory();
+        if (null === $categorie) {
+            return [];
+        }
+
+        /** @var list<Product> $produits */
+        $produits = $this->creerQueryBuilderActifs()
+            ->addSelect('c')
+            ->andWhere('p.category = :categorie')
+            ->andWhere('p.id <> :courant')
+            ->setParameter('categorie', $categorie->getId(), 'uuid')
+            ->setParameter('courant', $produit->getId(), 'uuid')
+            ->addSelect('CASE WHEN p.stock > 0 THEN 0 ELSE 1 END AS HIDDEN rupture')
+            ->orderBy('rupture', 'ASC')
+            ->addOrderBy('p.createdAt', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults(max(1, $limite))
             ->getQuery()
             ->getResult();
 
@@ -177,6 +222,25 @@ class ProductRepository extends ServiceEntityRepository
             ->setParameter('seuil', $seuil)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Recherche par mots (ET entre les mots, OU entre nom et description) : « LIKE :mot ESCAPE '!' ».
+     * Les jokers saisis par l'utilisateur (% et _) et le caractère d'échappement sont neutralisés ;
+     * la valeur est toujours un paramètre lié. Au plus MOTS_RECHERCHE_MAX mots sont pris en compte.
+     */
+    private function appliquerRecherche(QueryBuilder $qb, ?string $recherche): void
+    {
+        $recherche = null === $recherche ? '' : trim($recherche);
+        if ('' === $recherche) {
+            return;
+        }
+
+        $mots = preg_split('/\s+/u', $recherche, -1, \PREG_SPLIT_NO_EMPTY);
+        foreach (\array_slice(false === $mots ? [] : $mots, 0, self::MOTS_RECHERCHE_MAX) as $i => $mot) {
+            $qb->andWhere(\sprintf("(p.name LIKE :mot%1\$d ESCAPE '!' OR p.description LIKE :mot%1\$d ESCAPE '!')", $i))
+                ->setParameter('mot'.$i, '%'.strtr($mot, ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
+        }
     }
 
     private function creerQueryBuilderActifs(): QueryBuilder

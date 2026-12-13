@@ -1,0 +1,173 @@
+[
+    {
+        "nom": "vide",
+        "motDePasse": "",
+        "caracteres": 0,
+        "octets": 0,
+        "entropie": 0,
+        "niveau": 0,
+        "commentaire": ""
+    },
+    {
+        "nom": "classique faible",
+        "motDePasse": "password",
+        "caracteres": 8,
+        "octets": 8,
+        "entropie": 35.7104,
+        "niveau": 0,
+        "commentaire": "Mot de passe courant, 8 minuscules."
+    },
+    {
+        "nom": "faible avec chiffre",
+        "motDePasse": "Password1",
+        "caracteres": 9,
+        "octets": 9,
+        "entropie": 50.6336,
+        "niveau": 0,
+        "commentaire": "9 octets, 3 classes : entropie < 60."
+    },
+    {
+        "nom": "clavier",
+        "motDePasse": "azerty123456",
+        "caracteres": 12,
+        "octets": 12,
+        "entropie": 62.0391,
+        "niveau": 1,
+        "commentaire": "12 caractères mais peu variés."
+    },
+    {
+        "nom": "répétition",
+        "motDePasse": "aaaaaaaaaaaa",
+        "caracteres": 12,
+        "octets": 12,
+        "entropie": 4.7004,
+        "niveau": 0,
+        "commentaire": "12 fois le même caractère : entropie nulle sur la répétition."
+    },
+    {
+        "nom": "douze minuscules distinctes",
+        "motDePasse": "abcdefghijkl",
+        "caracteres": 12,
+        "octets": 12,
+        "entropie": 56.4053,
+        "niveau": 0,
+        "commentaire": "12 octets distincts, une seule classe."
+    },
+    {
+        "nom": "mot de passe de test",
+        "motDePasse": "Flûte-Magique-2026!x",
+        "caracteres": 20,
+        "octets": 21,
+        "entropie": 152.926,
+        "niveau": 4,
+        "commentaire": "Mot de passe valide utilisé par les tests de contrôleur."
+    },
+    {
+        "nom": "tr0ub4dor",
+        "motDePasse": "Tr0ub4dor&3",
+        "caracteres": 11,
+        "octets": 11,
+        "entropie": 69.0205,
+        "niveau": 1,
+        "commentaire": "Court mais varié."
+    },
+    {
+        "nom": "phrase avec espaces",
+        "motDePasse": "correct horse battery staple",
+        "caracteres": 28,
+        "octets": 28,
+        "entropie": 131.981,
+        "niveau": 4,
+        "commentaire": "Les espaces comptent comme symboles (pool 33)."
+    },
+    {
+        "nom": "passphrase longue minuscules",
+        "motDePasse": "le petit ocarina joue doucement dans la vallee",
+        "caracteres": 46,
+        "octets": 46,
+        "entropie": 218.5414,
+        "niveau": 4,
+        "commentaire": "Longue phrase sans majuscule : espaces + minuscules."
+    },
+    {
+        "nom": "unicode accentué",
+        "motDePasse": "été-à-la-plage-sous-l'ocarina",
+        "caracteres": 29,
+        "octets": 32,
+        "entropie": 194.2231,
+        "niveau": 4,
+        "commentaire": "Les accents comptent pour 2 octets chacun et ajoutent le pool 128."
+    },
+    {
+        "nom": "emoji",
+        "motDePasse": "🎵🎶🎵🎶🎷🎺🎻🥁🎸🎹🎼🎤",
+        "caracteres": 12,
+        "octets": 48,
+        "entropie": 227.4501,
+        "niveau": 4,
+        "commentaire": "12 emojis = 48 octets (UTF-8), beaucoup d'octets communs."
+    },
+    {
+        "nom": "contrôle",
+        "motDePasse": "abc\tDEF123",
+        "caracteres": 10,
+        "octets": 10,
+        "entropie": 65.6986,
+        "niveau": 1,
+        "commentaire": "Tabulation : classe « contrôle » (33)."
+    },
+    {
+        "nom": "chiffres seuls",
+        "motDePasse": "123456789012",
+        "caracteres": 12,
+        "octets": 12,
+        "entropie": 39.8631,
+        "niveau": 0,
+        "commentaire": "12 chiffres : pool 10."
+    },
+    {
+        "nom": "chiffres longs",
+        "motDePasse": "12345678901234567890123456789012",
+        "caracteres": 32,
+        "octets": 32,
+        "entropie": 106.3017,
+        "niveau": 3,
+        "commentaire": "32 chiffres, 10 distincts."
+    },
+    {
+        "nom": "aléatoire fort",
+        "motDePasse": "q7#Lm9$Zx2!Vb4&Nk8",
+        "caracteres": 18,
+        "octets": 18,
+        "entropie": 118.2574,
+        "niveau": 3,
+        "commentaire": "18 caractères tous distincts, 4 classes."
+    },
+    {
+        "nom": "12 distincts 4 classes",
+        "motDePasse": "aB3$eF6&hJ9(",
+        "caracteres": 12,
+        "octets": 12,
+        "entropie": 78.8383,
+        "niveau": 1,
+        "commentaire": "12 caractères ASCII tous distincts et variés : 78,8 bits, donc refusé (limite pratique : 13 caractères ASCII)."
+    },
+    {
+        "nom": "13 distincts 4 classes",
+        "motDePasse": "aB3$eF6&hJ9(k",
+        "caracteres": 13,
+        "octets": 13,
+        "entropie": 85.4081,
+        "niveau": 2,
+        "commentaire": "13 caractères ASCII tous distincts : 85,4 bits, accepté."
+    },
+    {
+        "nom": "limite 128",
+        "motDePasse": "Aa1!Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_Xy9_",
+        "caracteres": 128,
+        "octets": 128,
+        "entropie": 412.5588,
+        "niveau": 4,
+        "commentaire": "128 caractères (maximum autorisé)."
+    }
+]

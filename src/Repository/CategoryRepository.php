@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Dto\ApercuCollection;
 use App\Entity\Category;
+use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
@@ -57,6 +58,23 @@ class CategoryRepository extends ServiceEntityRepository
             ),
             $lignes,
         );
+    }
+
+    /**
+     * Catégories ayant au moins un produit actif (liens de collections de l'en-tête et du pied), triées par nom.
+     * Une seule requête, sans comptage ni image.
+     *
+     * @return list<array{name: string, slug: string}>
+     */
+    public function listerPourNavigation(): array
+    {
+        /** @var list<array{name: string, slug: string}> $lignes */
+        $lignes = $this->getEntityManager()->createQuery(
+            'SELECT c.name AS name, c.slug AS slug FROM '.Category::class.' c '
+            .'WHERE EXISTS (SELECT 1 FROM '.Product::class.' p WHERE p.category = c AND p.active = true) ORDER BY c.name ASC',
+        )->getArrayResult();
+
+        return $lignes;
     }
 
     /**

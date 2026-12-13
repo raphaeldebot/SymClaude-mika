@@ -19,11 +19,31 @@ final class InscriptionType extends AbstractType
     {
         // DTO immuable : le formulaire le construit via empty_data, l'écriture par propriété est neutralisée.
         $builder
-            ->add('email', EmailType::class, ['label' => 'Email', 'setter' => self::ignorer(...), 'attr' => ['autocomplete' => 'email']])
-            ->add('prenom', TextType::class, ['label' => 'Prénom', 'setter' => self::ignorer(...), 'attr' => ['autocomplete' => 'given-name']])
-            ->add('nom', TextType::class, ['label' => 'Nom', 'setter' => self::ignorer(...), 'attr' => ['autocomplete' => 'family-name']])
-            ->add('motDePasse', PasswordType::class, ['label' => 'Mot de passe', 'setter' => self::ignorer(...), 'attr' => ['autocomplete' => 'new-password']])
-            ->add('confirmation', PasswordType::class, ['label' => 'Confirmation du mot de passe', 'setter' => self::ignorer(...), 'attr' => ['autocomplete' => 'new-password']]);
+            ->add('email', EmailType::class, [
+                'label' => 'Email',
+                'setter' => self::ignorer(...),
+                'attr' => ['autocomplete' => 'email', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'maxlength' => 180],
+            ])
+            ->add('prenom', TextType::class, [
+                'label' => 'Prénom',
+                'setter' => self::ignorer(...),
+                'attr' => ['autocomplete' => 'given-name', 'autocapitalize' => 'words', 'spellcheck' => 'false', 'maxlength' => 100],
+            ])
+            ->add('nom', TextType::class, [
+                'label' => 'Nom',
+                'setter' => self::ignorer(...),
+                'attr' => ['autocomplete' => 'family-name', 'autocapitalize' => 'words', 'spellcheck' => 'false', 'maxlength' => 100],
+            ])
+            ->add('motDePasse', PasswordType::class, [
+                'label' => 'Mot de passe',
+                'setter' => self::ignorer(...),
+                'attr' => ['autocomplete' => 'new-password', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'minlength' => Inscription::MOT_DE_PASSE_MIN, 'maxlength' => Inscription::MOT_DE_PASSE_MAX],
+            ])
+            ->add('confirmation', PasswordType::class, [
+                'label' => 'Confirmation du mot de passe',
+                'setter' => self::ignorer(...),
+                'attr' => ['autocomplete' => 'new-password', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'maxlength' => Inscription::MOT_DE_PASSE_MAX],
+            ]);
     }
 
     private static function ignorer(): void

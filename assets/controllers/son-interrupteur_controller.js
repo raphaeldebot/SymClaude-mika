@@ -31,3 +31,5 @@ export default class extends Controller {
         this.element.classList.toggle('actif', actif);
     }
 }
+
+/* stimulusFetch: 'lazy' */

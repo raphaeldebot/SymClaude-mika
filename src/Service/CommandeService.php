@@ -41,7 +41,7 @@ class CommandeService
     public function preparer(): RecapitulatifPanier
     {
         $lignes = $this->panier->lignes();
-        $avertissements = $this->panier->avertissements();
+        $avertissements = $this->panier->consommerAvertissements();
         if ([] === $lignes) {
             throw new PanierVideException();
         }

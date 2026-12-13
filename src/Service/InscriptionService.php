@@ -20,18 +20,55 @@ final class InscriptionService
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly RateLimiterFactoryInterface $inscriptionLimiter,
+        private readonly RateLimiterFactoryInterface $inscriptionInvalideLimiter,
     ) {
     }
 
     /**
-     * Consomme une tentative d'inscription pour l'adresse IP donnée.
+     * Consomme une CRÉATION de compte (formulaire valide) ou une tentative sur un email déjà pris :
+     * plafond strict (5 par heure et par IP), identique à la protection historique contre l'énumération.
      *
      * @throws TropDInscriptionsException si la limite est dépassée
      */
-    public function consommerTentative(?string $ip): void
+    public function consommerCreation(?string $ip): void
     {
-        if (!$this->inscriptionLimiter->create($ip ?? 'inconnue')->consume()->isAccepted()) {
-            throw new TropDInscriptionsException('Trop de tentatives d\'inscription.');
+        $this->consommer($this->inscriptionLimiter, $ip);
+    }
+
+    /**
+     * Consomme une soumission INVALIDE (faute de frappe, mot de passe refusé…) : plafond plus large
+     * (20 par heure et par IP) pour ne pas bloquer un visiteur de bonne foi.
+     *
+     * @throws TropDInscriptionsException si la limite est dépassée
+     */
+    public function consommerSoumissionInvalide(?string $ip): void
+    {
+        $this->consommer($this->inscriptionInvalideLimiter, $ip);
+    }
+
+    /**
+     * Refus immédiat si le plafond strict est déjà atteint, avant toute validation ni requête SQL :
+     * même exception (donc même 429) que consommerCreation(). Ne consomme aucun jeton (consume(0)).
+     *
+     * @throws TropDInscriptionsException si le plafond strict est épuisé
+     */
+    public function verifierCreationPossible(?string $ip): void
+    {
+        $limite = $this->inscriptionLimiter->create(CleLimiteur::depuisIp($ip))->consume(0);
+        if ($limite->getRemainingTokens() < 1) {
+            $delai = max(1, $limite->getRetryAfter()->getTimestamp() - time());
+
+            throw new TropDInscriptionsException("Trop de tentatives d'inscription.", $delai);
+        }
+    }
+
+    private function consommer(RateLimiterFactoryInterface $limiteur, ?string $ip): void
+    {
+        $limite = $limiteur->create(CleLimiteur::depuisIp($ip))->consume();
+        if (!$limite->isAccepted()) {
+            $delai = max(1, $limite->getRetryAfter()->getTimestamp() - time());
+
+            throw new TropDInscriptionsException("Trop de tentatives d'inscription.", $delai);
         }
     }
 

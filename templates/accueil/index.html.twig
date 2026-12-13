@@ -33,7 +33,12 @@
                         <a class="carte-collection-lien" href="{{ path('app_catalogue_categorie', {slug: collection.categorie.slug}) }}">
                             <span class="carte-media">
                                 {% if collection.image %}
-                                    <img src="{{ collection.image|miniature_produit('product_thumb') }}" alt="" width="300" height="300" loading="lazy" decoding="async">
+                                    {% set vignette = collection.image|miniature_produit('product_thumb') %}
+                                    {# .grille-collections : 1 colonne, puis 2 colonnes dès 40 rem (conteneur 72 rem, gouttière 1,5 rem). #}
+                                    <img src="{{ vignette }}"
+                                         srcset="{{ vignette }} 300w, {{ collection.image|miniature_produit('product_medium') }} 600w"
+                                         sizes="(min-width: 72rem) 33rem, (min-width: 40rem) calc((100vw - 5rem) / 2), calc(100vw - 2rem)"
+                                         alt="" width="300" height="300" loading="lazy" decoding="async">
                                 {% else %}
                                     <span class="sans-image">Pas d'image</span>
                                 {% endif %}
@@ -58,7 +63,7 @@
             <h2 id="titre-nouveautes">Nouveautés</h2>
             <ul class="grille grille-nouveautes">
                 {% for produit in nouveautes %}
-                    <li>{{ include('catalogue/_carte_produit.html.twig', {produit: produit, niveau_titre: 3, prioritaire: false}) }}</li>
+                    <li>{{ include('catalogue/_carte_produit.html.twig', {produit: produit, niveau_titre: 3, prioritaire: false, contexte: 'accueil'}) }}</li>
                 {% endfor %}
             </ul>
             <p class="section-suite"><a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Voir tout le catalogue</a></p>

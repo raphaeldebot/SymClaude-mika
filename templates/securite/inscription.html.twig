@@ -2,13 +2,87 @@
 
 {% block title %}Inscription · {{ nom_boutique }}{% endblock %}
 
+{# Aucun instantané Turbo de cette page : les champs mot de passe ne doivent pas rester en cache #}
+{% block meta_turbo %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+
+{#
+    Champ de formulaire : étiquette, saisie, aide et erreurs reliées par aria-describedby ;
+    aria-invalid uniquement quand le serveur a refusé la valeur.
+#}
+{% macro champ(champ, aide = null, supplement = []) %}
+    {% set id = champ.vars.id %}
+    {% set erreurs = champ.vars.errors %}
+    {% set references = [] %}
+    {% if aide %}{% set references = references|merge([id ~ '_aide']) %}{% endif %}
+    {% if erreurs|length %}{% set references = references|merge([id ~ '_erreurs']) %}{% endif %}
+    {% set references = references|merge(supplement) %}
+    {% set attributs = references|length ? {'aria-describedby': references|join(' ')} : {} %}
+    {% if erreurs|length %}{% set attributs = attributs|merge({'aria-invalid': 'true'}) %}{% endif %}
+    <div class="champ{{ erreurs|length ? ' champ-en-erreur' }}">
+        {{ form_label(champ) }}
+        {{ form_widget(champ, {attr: attributs}) }}
+        {% if aide %}<p class="champ-aide" id="{{ id }}_aide">{{ aide }}</p>{% endif %}
+        {% if erreurs|length %}
+            <ul class="champ-erreurs" id="{{ id }}_erreurs">
+                {% for erreur in erreurs %}<li>{{ erreur.message }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endmacro %}
+
 {% block body %}
-    <h1>Créer un compte</h1>
+    {% set nombre_erreurs = formulaire.vars.errors|length + formulaire.children|map(c => c.vars.errors|length)|reduce((total, n) => total + n, 0) %}
 
-    {{ form_start(formulaire, {attr: {class: 'formulaire'}}) }}
-        {{ form_widget(formulaire) }}
-        <button type="submit">S'inscrire</button>
-    {{ form_end(formulaire) }}
+    <div class="page-formulaire">
+        <header class="page-formulaire-entete">
+            <h1>Créer un compte</h1>
+            <p class="page-formulaire-intro">Rejoignez {{ nom_boutique }} pour commander et suivre vos instruments.</p>
+        </header>
 
-    <p>Déjà inscrit ? <a href="{{ path('app_connexion') }}">Se connecter</a></p>
+        {% if nombre_erreurs > 0 and formulaire.vars.submitted %}
+            <p class="flash flash-error" role="alert">Le formulaire contient {{ nombre_erreurs }} erreur{{ nombre_erreurs > 1 ? 's' }} : corrigez les champs signalés ci-dessous.</p>
+        {% endif %}
+
+        {{ form_start(formulaire, {attr: {class: 'formulaire formulaire-carte'}}) }}
+            {{ form_errors(formulaire) }}
+            <fieldset class="groupe">
+                <legend>Vos coordonnées</legend>
+                {{ _self.champ(formulaire.email, "Votre adresse email sert d'identifiant de connexion.") }}
+                <div class="champs-deux">
+                    {{ _self.champ(formulaire.prenom) }}
+                    {{ _self.champ(formulaire.nom) }}
+                </div>
+            </fieldset>
+
+            <fieldset class="groupe" data-controller="mot-de-passe" data-mot-de-passe-min-value="{{ constant('App\\Dto\\Inscription::MOT_DE_PASSE_MIN') }}" data-mot-de-passe-max-value="{{ constant('App\\Dto\\Inscription::MOT_DE_PASSE_MAX') }}">
+                <legend>Votre mot de passe</legend>
+
+                <div class="conditions" id="conditions-mot-de-passe">
+                    <p class="conditions-titre" id="conditions-titre">Conditions à respecter</p>
+                    <ul class="conditions-liste" aria-labelledby="conditions-titre">
+                        <li data-mot-de-passe-target="condition" data-condition="longueur">Entre {{ constant('App\\Dto\\Inscription::MOT_DE_PASSE_MIN') }} et {{ constant('App\\Dto\\Inscription::MOT_DE_PASSE_MAX') }} caractères.</li>
+                        <li data-mot-de-passe-target="condition" data-condition="robustesse">Suffisamment varié : mêlez minuscules, majuscules, chiffres et symboles, et évitez les répétitions. Avec des caractères ASCII seuls, comptez au moins 13 caractères ; une phrase de passe longue convient très bien.</li>
+                        <li data-mot-de-passe-target="condition" data-condition="correspondance">Identique dans les deux champs.</li>
+                    </ul>
+                </div>
+
+                {{ _self.champ(formulaire.motDePasse, null, ['conditions-titre']) }}
+                {{ _self.champ(formulaire.confirmation) }}
+
+                {# Aides de saisie : affichées seulement si le JavaScript est actif (le serveur reste l'autorité). #}
+                <div class="mdp-outils" data-mot-de-passe-target="outils" hidden>
+                    <button type="button" class="bouton-discret" data-mot-de-passe-target="bascule" data-action="mot-de-passe#basculer" aria-pressed="false" aria-controls="{{ formulaire.motDePasse.vars.id }} {{ formulaire.confirmation.vars.id }}">Afficher les mots de passe</button>
+                    <div class="force" data-mot-de-passe-target="jauge" data-niveau="0">
+                        <span class="force-barre" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        <span class="force-texte" data-mot-de-passe-target="forceTexte" aria-live="polite">Robustesse : en attente de saisie.</span>
+                    </div>
+                    <p class="correspondance" data-mot-de-passe-target="correspondance" aria-live="polite"></p>
+                </div>
+            </fieldset>
+
+            <button type="submit">S'inscrire</button>
+        {{ form_end(formulaire) }}
+
+        <p class="page-formulaire-pied">Déjà inscrit ? <a href="{{ path('app_connexion') }}">Se connecter</a></p>
+    </div>
 {% endblock %}
