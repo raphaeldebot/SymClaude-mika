@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { basculer, estActif, gammeMajeure, jouer, noteOff, noteOn, relacherTout } from '../lib/flute_synth.js';
+import { arreter, basculer, estActif, gammeMajeure, jouer, noteOff, noteOn, relacherTout } from '../lib/flute_synth.js';
 
 /*
  * Panneau « Essayez l'instrument » : 8 notes (gamme majeure) jouables au clavier (rangée du milieu,
@@ -32,6 +32,10 @@ export default class extends Controller {
         window.removeEventListener('son:changement', this.majSon);
         this.minuteries.forEach((m) => window.clearTimeout(m));
         this.minuteries.clear();
+        if (this.melodieEnCours) {
+            arreter();
+        }
+        window.clearTimeout(this.minuterieMelodie);
         this.toutRelacher();
         this.deconnecte = true;
     }
@@ -84,6 +88,7 @@ export default class extends Controller {
         this.appelTarget.hidden = estActif();
         if (!estActif()) {
             this.toutRelacher();
+            this.finMelodie();
         }
     }
 
@@ -253,7 +258,13 @@ export default class extends Controller {
 
     /* ---------- Mélodie signature ---------- */
 
+    /** Bouton à bascule (aria-pressed) : un second appui arrête la mélodie à tout moment. Jamais lancée automatiquement. */
     ecouterMelodie() {
+        if (this.melodieEnCours) {
+            arreter();
+            this.finMelodie();
+            return;
+        }
         if (!estActif()) {
             this.signaler();
             return;
@@ -264,8 +275,21 @@ export default class extends Controller {
         }
         this.tenues.clear();
         this.pastilleTargets.forEach((_, i) => this.majVisuel(i));
+        this.melodieEnCours = true;
         this.melodieTarget.classList.add('en-cours');
+        this.melodieTarget.setAttribute('aria-pressed', 'true');
         window.clearTimeout(this.minuterieMelodie);
-        this.minuterieMelodie = window.setTimeout(() => this.melodieTarget.classList.remove('en-cours'), lecture.duree * 1000);
+        this.minuterieMelodie = window.setTimeout(() => this.finMelodie(), lecture.duree * 1000);
+    }
+
+    finMelodie() {
+        window.clearTimeout(this.minuterieMelodie);
+        this.melodieEnCours = false;
+        if (this.hasMelodieTarget) {
+            this.melodieTarget.classList.remove('en-cours');
+            this.melodieTarget.setAttribute('aria-pressed', 'false');
+        }
     }
 }
+
+/* stimulusFetch: 'lazy' */

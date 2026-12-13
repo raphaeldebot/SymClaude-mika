@@ -21,3 +21,5 @@ export default class extends Controller {
         this.element.classList.add('pop');
     }
 }
+
+/* stimulusFetch: 'lazy' */

@@ -23,6 +23,9 @@ final class CartLiveComponent
     /** @var list<LigneDePanier>|null */
     private ?array $lignes = null;
 
+    /** @var list<string>|null */
+    private ?array $avertissements = null;
+
     public function __construct(private readonly CartService $panier)
     {
     }
@@ -36,9 +39,8 @@ final class CartLiveComponent
     /** @return list<string> */
     public function getAvertissements(): array
     {
-        $this->getLignes();
-
-        return $this->panier->avertissements();
+        // Consommés une seule fois par rendu : ils ont pu être produits plus tôt dans la requête (compteur de l'en-tête).
+        return $this->avertissements ??= $this->panier->consommerAvertissements();
     }
 
     public function getSousTotalEnCentimes(): int

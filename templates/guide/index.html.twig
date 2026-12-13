@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Bien choisir sa flûte · {{ nom_boutique }}{% endblock %}
+{% block meta_description %}Quelques repères pour choisir sa première flûte ou compléter une collection : ocarina ou pipeau, conseils d'écoute et de choix. Boutique de démonstration.{% endblock %}
+
+{% block body %}
+    <h1>Bien choisir sa flûte</h1>
+    <p class="chapeau">Quelques repères, en termes généraux, pour celles et ceux qui débutent comme pour les collectionneurs.</p>
+
+    <div class="guide">
+        <section aria-labelledby="guide-familles">
+            <h2 id="guide-familles">Ocarina ou pipeau : deux familles</h2>
+            <p>{{ nom_boutique }} présente deux collections. Elles se ressemblent par le geste, souffler pour faire chanter l'instrument, mais chacune a son caractère.</p>
+            <ul>
+                <li><strong>L'ocarina</strong> : un instrument à la forme arrondie, souvent en céramique ou en terre, que l'on tient à deux mains. Beaucoup apprécient son aspect d'objet à collectionner.</li>
+                <li><strong>Le pipeau</strong> : une flûte allongée, simple dans sa forme, souvent associée à l'initiation et au plaisir de jouer rapidement ses premiers airs.</li>
+            </ul>
+            <p>Ce sont des généralités : chaque pièce a ses particularités, décrites sur sa fiche. En cas de doute, la description du produit prime sur ce guide.</p>
+        </section>
+
+        <section aria-labelledby="guide-debutant">
+            <h2 id="guide-debutant">Si vous débutez</h2>
+            <ul>
+                <li>Choisissez d'abord l'instrument qui vous attire : l'envie de jouer est le meilleur moteur.</li>
+                <li>Lisez la description complète de la fiche et regardez les photographies.</li>
+                <li>Fixez-vous un budget : le catalogue permet de filtrer par tranche de prix et de ne garder que les pièces en stock.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="guide-collection">
+            <h2 id="guide-collection">Si vous collectionnez</h2>
+            <ul>
+                <li>Parcourez les collections pièce par pièce et comparez les fiches.</li>
+                <li>Triez par nouveautés pour repérer les dernières arrivées.</li>
+                <li>Pensez à la place d'exposition et à la manière de conserver vos instruments à l'abri des chocs.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="guide-ecoute">
+            <h2 id="guide-ecoute">Écouter avant de choisir</h2>
+            <p>Sur chaque fiche produit, un instrument jouable permet d'essayer quelques notes. Attention : <strong>ce son est une simulation</strong> produite par le site. Il donne une idée de la mélodie, mais ne reproduit pas le timbre réel de la pièce que vous recevriez.</p>
+            <p>Vous pouvez activer ou couper les sons à tout moment avec le bouton situé dans l'en-tête.</p>
+        </section>
+
+        <section aria-labelledby="guide-collections">
+            <h2 id="guide-collections">Passer au catalogue</h2>
+            <ul>
+                {% for collection in collectionsNav %}
+                    <li><a href="{{ path('app_catalogue_categorie', {slug: collection.slug}) }}">La collection {{ collection.name }}</a></li>
+                {% endfor %}
+                <li><a href="{{ path('app_catalogue') }}">Tout le catalogue</a></li>
+            </ul>
+        </section>
+
+        <p class="discret">Textes de présentation fictifs : {{ nom_boutique }} est une boutique de démonstration.</p>
+    </div>
+{% endblock %}

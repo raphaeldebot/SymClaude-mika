@@ -1,59 +1,104 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ categorie ? categorie.name : 'Catalogue' }} · {{ nom_boutique }}{% endblock %}
+{% block meta_robots %}{% if recherche %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block title %}{{ recherche ? 'Recherche : ' ~ recherche : (categorie ? categorie.name : 'Catalogue') }} · {{ nom_boutique }}{% endblock %}
 
 {% block body %}
-    <h1>{{ categorie ? categorie.name : 'Catalogue' }}</h1>
-
-    {% if categorie and categorie.description %}
-        <p>{{ categorie.description }}</p>
+{% set q = requete.q %}
+{% set total = produits|length %}
+{# Paramètres conservés dans les liens (le tri et le filtre par défaut sont omis) ; la page est ajoutée au besoin. #}
+{% set route = categorie ? 'app_catalogue_categorie' : 'app_catalogue' %}
+{% set paramsBase = categorie ? {slug: categorie.slug} : {} %}
+{% set paramsFiltres = paramsBase %}
+{% if q %}{% set paramsFiltres = paramsFiltres|merge({q: q}) %}{% endif %}
+{% if requete.tri.value != 'nouveautes' %}{% set paramsFiltres = paramsFiltres|merge({tri: requete.tri.value}) %}{% endif %}
+{% if requete.enStock %}{% set paramsFiltres = paramsFiltres|merge({enStock: 1}) %}{% endif %}
+{% if requete.prixMin is not null %}{% set paramsFiltres = paramsFiltres|merge({prixMin: requete.prixMin}) %}{% endif %}
+{% if requete.prixMax is not null %}{% set paramsFiltres = paramsFiltres|merge({prixMax: requete.prixMax}) %}{% endif %}
+    {# Tranche de prix en clair (valeurs saisies, échappées par Twig) #}
+    {% if requete.prixMin is not null and requete.prixMax is not null %}
+        {% set libellePrix = ', entre ' ~ requete.prixMin ~ ' € et ' ~ requete.prixMax ~ ' €' %}
+    {% elseif requete.prixMin is not null %}
+        {% set libellePrix = ', à partir de ' ~ requete.prixMin ~ ' €' %}
+    {% elseif requete.prixMax is not null %}
+        {% set libellePrix = ', jusqu\'à ' ~ requete.prixMax ~ ' €' %}
+    {% else %}
+        {% set libellePrix = '' %}
+    {% endif %}
+    {# Nombre de résultats (singulier / pluriel) #}
+    {% if q %}
+        {% set libelleNombre = total ~ (total > 1 ? ' résultats' : ' résultat') ~ ' pour « ' ~ q ~ ' »' ~ (requete.enStock ? ', en stock' : '') ~ libellePrix %}
+    {% else %}
+        {% set libelleNombre = total ~ (total > 1 ? ' pièces' : ' pièce') ~ (requete.enStock ? ' en stock' : '') ~ libellePrix %}
     {% endif %}
 
-    {% if produits|length > 0 %}
+    {% if categorie %}
+        <header class="bandeau-collection">
+            <p class="surtitre">Collection</p>
+            <h1>{{ categorie.name }}</h1>
+            {% if categorie.description %}
+                <p>{{ categorie.description }}</p>
+            {% endif %}
+            <p class="discret nb-resultats">{{ libelleNombre }}</p>
+            <div class="bandeau-decor">{{ include('_ornements/volute.svg.twig') }}</div>
+        </header>
+    {% elseif q %}
+        <h1>Résultats pour « {{ q }} »</h1>
+        <p class="discret nb-resultats">{{ libelleNombre }}</p>
+    {% else %}
+        <h1>Catalogue</h1>
+        <p class="chapeau">Toutes nos pièces, des plus récentes aux plus anciennes ou selon votre tri.</p>
+        <p class="discret nb-resultats">{{ libelleNombre }}</p>
+    {% endif %}
+
+    <nav class="categories" aria-label="Collections">
+        <a href="{{ path('app_catalogue') }}" aria-current="{{ categorie ? 'false' : 'page' }}">Toutes les pièces</a>
+        {% for collection in collections %}
+            <a href="{{ path('app_catalogue_categorie', {slug: collection.categorie.slug}) }}"
+               aria-current="{{ categorie and categorie.id == collection.categorie.id ? 'page' : 'false' }}">{{ collection.categorie.name }}</a>
+        {% endfor %}
+    </nav>
+
+    {{ include('catalogue/_filtres.html.twig', {lien_reinitialisation: path(route, paramsBase)}) }}
+
+    {% if total > 0 %}
         <ul class="grille">
             {% for produit in produits %}
-                <li style="--i: {{ loop.index0 }}">
-                    <div class="carte" data-controller="tilt son"
-                         data-son-categorie-value="{{ produit.category.slug }}"
-                         data-son-nom-value="{{ produit.name }}"
-                         data-son-id-value="{{ produit.id }}"
-                         data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir">
-                    <div class="carte-fond">
-                    <a class="carte-lien" href="{{ path('app_produit', {id: produit.id}) }}">
-                        {% set image = vich_uploader_asset(produit, 'imageFile') %}
-                        {% if image %}
-                            <img src="{{ image|miniature_produit('product_thumb') }}" alt="{{ produit.name }}" loading="lazy" width="300" height="300">
-                        {% else %}
-                            <span class="sans-image">Pas d'image</span>
-                        {% endif %}
-                        <span class="carte-corps">
-                            <h2>{{ produit.name }}</h2>
-                            <span class="prix">{{ produit.priceInCents|prix }}</span>
-                            {% if produit.stock == 0 %}
-                                <br><span class="rupture">Rupture de stock</span>
-                            {% endif %}
-                        </span>
-                    </a>
-                    <twig:AddToCartButton produitId="{{ produit.id }}" :compact="true" />
-                    </div>
-                    </div>
-                </li>
+                <li>{{ include('catalogue/_carte_produit.html.twig', {produit: produit, niveau_titre: 2, prioritaire: loop.first, visible: loop.index <= 3}) }}</li>
             {% endfor %}
         </ul>
 
         {% if nbPages > 1 %}
-            {% set route = categorie ? 'app_catalogue_categorie' : 'app_catalogue' %}
-            {% set params = categorie ? {slug: categorie.slug} : {} %}
             <nav class="pagination" aria-label="Pagination">
+                <span class="pagination-etat">Page {{ pageCourante }} sur {{ nbPages }}</span>
                 {% if pageCourante > 1 %}
-                    <a rel="prev" href="{{ path(route, params|merge({page: pageCourante - 1})) }}">&larr; Précédente</a>
+                    <a rel="prev" href="{{ path(route, paramsFiltres|merge(pageCourante > 2 ? {page: pageCourante - 1} : {})) }}">&larr; Précédente</a>
                 {% endif %}
-                <span>Page {{ pageCourante }} sur {{ nbPages }}</span>
+                <ol class="pagination-pages">
+                    {% for numero in pagesAffichees %}
+                        {% if numero is null %}
+                            <li class="pagination-ellipse" aria-hidden="true">&hellip;</li>
+                        {% elseif numero == pageCourante %}
+                            <li><span class="pagination-courante" aria-current="page"><span class="sr-only">Page </span>{{ numero }}</span></li>
+                        {% else %}
+                            <li><a href="{{ path(route, paramsFiltres|merge(numero > 1 ? {page: numero} : {})) }}" aria-label="Page {{ numero }}">{{ numero }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+                </ol>
                 {% if pageCourante < nbPages %}
-                    <a rel="next" href="{{ path(route, params|merge({page: pageCourante + 1})) }}">Suivante &rarr;</a>
+                    <a rel="next" href="{{ path(route, paramsFiltres|merge({page: pageCourante + 1})) }}">Suivante &rarr;</a>
                 {% endif %}
             </nav>
         {% endif %}
+    {% elseif requete.estFiltre %}
+        <section class="etat-vide" aria-labelledby="titre-sans-resultat">
+            <h2 id="titre-sans-resultat">Aucun résultat</h2>
+            <p>{% if q %}Aucune pièce ne correspond à « {{ q }} » avec ces critères.{% else %}Aucune pièce ne correspond à ces critères.{% endif %} Vérifiez l'orthographe, essayez des mots plus courts ou retirez un filtre.</p>
+            <p class="etat-vide-actions">
+                <a class="bouton" href="{{ path(route, paramsBase) }}">Réinitialiser les filtres</a>
+                <a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Voir toutes les collections</a>
+            </p>
+        </section>
     {% else %}
         <p>Aucun produit à afficher pour le moment.</p>
     {% endif %}

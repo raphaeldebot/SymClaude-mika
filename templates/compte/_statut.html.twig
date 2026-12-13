@@ -1,0 +1,3 @@
+{# Statut de commande lisible : pictogramme décoratif + libellé français (jamais la couleur seule). Variable attendue : statut (OrderStatus). #}
+{% set pictogrammes = {cart: '◌', pending_payment: '◷', paid: '✓', shipped: '➜', cancelled: '✕', refunded: '↺'} %}
+<span class="statut statut-{{ statut.value|replace({'_': '-'}) }}"><span class="statut-picto" aria-hidden="true">{{ pictogrammes[statut.value]|default('•') }}</span> {{ statut|trans }}</span>

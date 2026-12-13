@@ -1,0 +1,2 @@
+{# Lien de navigation : une seule écriture pour l'en-tête et le pied de page (aria-current="page" sur la page courante). #}
+{% macro lien(url, libelle, actif) %}<a href="{{ url }}" aria-current="{{ actif ? 'page' : 'false' }}">{{ libelle }}</a>{% endmacro %}

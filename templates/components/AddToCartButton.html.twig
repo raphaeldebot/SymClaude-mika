@@ -16,7 +16,10 @@
             Ajouter au panier
         </button>
     {% endif %}
-    {% if message %}
-        <p class="{{ succes ? 'flash flash-success' : 'flash flash-error' }}" role="status">{{ message }}</p>
-    {% endif %}
+    {# Zone réservée : toujours présente (région aria-live), de hauteur fixe ou superposée, pour qu'aucun élément ne se déplace. #}
+    <div class="ajout-message" aria-live="polite">
+        {% if message %}
+            <p class="{{ succes ? 'flash flash-success' : 'flash flash-error' }}" id="{{ attributes.all.id|default('ajout-' ~ this.produitId) }}-message-{{ rang }}">{{ message }}</p>
+        {% endif %}
+    </div>
 </div>

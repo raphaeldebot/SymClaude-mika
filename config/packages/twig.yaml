@@ -3,6 +3,8 @@ twig:
     globals:
         # Nom de la boutique affiché dans le layout et les titres de page.
         nom_boutique: '%app.nom_boutique%'
+        # Signature de la marque (« L'art du souffle »).
+        signature_boutique: '%app.signature_boutique%'
 
 when@test:
     twig:

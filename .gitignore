@@ -33,3 +33,4 @@
 
 # Réglages locaux de Claude Code (chemins propres au poste)
 /.claude/settings.local.json
+nul

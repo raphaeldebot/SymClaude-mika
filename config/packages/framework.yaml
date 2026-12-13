@@ -13,10 +13,20 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '1 hour'
+        # Soumissions invalides (fautes de saisie) : plafond plus large que les créations
+        inscription_invalide:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'
         commande:
             policy: 'sliding_window'
             limit: 10
             interval: '1 hour'
+        # Recherche du catalogue (paramètre « q ») : requête SQL LIKE, donc plafonnée par IP
+        recherche:
+            policy: 'sliding_window'
+            limit: 60
+            interval: '1 minute'
 
 when@test:
     framework:

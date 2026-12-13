@@ -1,0 +1,35 @@
+{# Carte produit. Paramètres : produit, niveau_titre (2 ou 3), prioritaire (booléen : unique image LCP, fetchpriority=high, sans lazy), visible (booléen : image visible au chargement, sans lazy mais sans priorité), contexte (préfixe des id des composants Live, unique par emplacement). Aucun li ni ul ici. #}
+{% set niveau = niveau_titre|default(2) %}
+<article class="carte" data-controller="son"
+         data-son-categorie-value="{{ produit.category.slug }}"
+         data-son-nom-value="{{ produit.name }}"
+         data-son-id-value="{{ produit.id }}"
+         data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir">
+    <a class="carte-lien" href="{{ path('app_produit', {id: produit.id}) }}">
+        <span class="carte-media">
+            {% set image = vich_uploader_asset(produit, 'imageFile') %}
+            {% if image %}
+                {# Chaque miniature n'est calculée qu'une fois. Tailles = colonnes réelles de .grille (1, 2 puis 3 colonnes, conteneur 72 rem, gouttière 1,5 rem). #}
+                {% set vignette = image|miniature_produit('product_thumb') %}
+                {% set moyenne = image|miniature_produit('product_medium') %}
+                <img src="{{ vignette }}"
+                     srcset="{{ vignette }} 300w, {{ moyenne }} 600w"
+                     sizes="(min-width: 72rem) 22rem, (min-width: 48rem) calc((100vw - 5rem) / 3), (min-width: 30rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)"
+                     alt="" width="300" height="300"
+                     {% if prioritaire|default(false) %}fetchpriority="high"{% elseif visible|default(false) %}{% else %}loading="lazy" decoding="async"{% endif %}>
+            {% else %}
+                <span class="sans-image">Pas d'image</span>
+            {% endif %}
+        </span>
+        <span class="carte-corps">
+            <span class="carte-surtitre">{{ produit.category.name }}</span>
+            <h{{ niveau }} class="carte-titre">{{ produit.name }}</h{{ niveau }}>
+            <span class="prix">{{ produit.priceInCents|prix }}</span>
+            {# Disponibilité : l'indisponibilité (« Rupture de stock ») est affichée une seule fois, par AddToCartButton. #}
+            {% if produit.stock > 0 %}
+                <span class="disponible dispo{{ produit.stock <= 3 ? " dispo-faible" : "" }}">{% if produit.stock <= 3 %}Plus que {{ produit.stock }}{% else %}En stock{% endif %}</span>
+            {% endif %}
+        </span>
+    </a>
+    <twig:AddToCartButton id="ajout-{{ contexte|default('liste') }}-{{ produit.id }}" :produit="produit" :compact="true" />
+</article>

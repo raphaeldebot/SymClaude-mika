@@ -31,10 +31,10 @@
         <ul class="lignes-panier">
             {% for ligne in recapitulatif.lignes %}
                 {% set produit = ligne.produit %}
-                <li class="ligne-panier" style="--i: {{ loop.index0 }}">
+                <li class="ligne-panier">
                     {% set image = vich_uploader_asset(produit, 'imageFile') %}
                     {% if image %}
-                        <img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="72" height="72" loading="lazy">
+                        <img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="72" height="72" loading="lazy" decoding="async">
                     {% else %}
                         <span class="sans-image miniature">Pas d'image</span>
                     {% endif %}

@@ -1,16 +1,20 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ produit.name }} · {{ nom_boutique }}{% endblock %}
+{% block meta_description %}{{ produit.name }}, {{ produit.category.name|lower }} chez {{ nom_boutique }}. {{ produit.priceInCents|prix }}.{% endblock %}
 
 {% block body %}
-    <p class="fil-ariane">
-        <a href="{{ path('app_catalogue') }}">Catalogue</a> &rsaquo;
-        <a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">{{ produit.category.name }}</a>
-    </p>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane">
+        <ol>
+            <li><a href="{{ path('app_accueil') }}">Accueil</a></li>
+            <li><a href="{{ path('app_catalogue') }}">Catalogue</a></li>
+            <li><a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">{{ produit.category.name }}</a></li>
+            <li><span aria-current="page">{{ produit.name }}</span></li>
+        </ol>
+    </nav>
 
     <article class="fiche">
         {% set image = vich_uploader_asset(produit, 'imageFile') %}
-        <div class="fiche-colonne">
         <div class="fiche-visuel" data-controller="son"
              data-son-categorie-value="{{ produit.category.slug }}"
              data-son-nom-value="{{ produit.name }}"
@@ -18,29 +22,58 @@
              data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir"
              tabindex="0" role="group" aria-label="Écouter {{ produit.name }} (si les sons sont activés)">
             {% if image %}
-                <img src="{{ image|miniature_produit('product_large') }}" alt="{{ produit.name }}">
+                {# Tailles = colonne « visuel » (7/12 dès 64 rem, conteneur 72 rem, gouttière 3 rem, marge intérieure 0,75 rem) ; sinon pleine largeur moins marges. #}
+                {% set moyenne = image|miniature_produit('product_medium') %}
+                {% set grande = image|miniature_produit('product_large') %}
+                <img src="{{ grande }}"
+                     srcset="{{ moyenne }} 600w, {{ grande }} 800w"
+                     sizes="(min-width: 72rem) 37rem, (min-width: 64rem) calc((100vw - 37rem) * 7 / 12 + 16.5rem), calc(100vw - 3.5rem)"
+                     width="800" height="800" fetchpriority="high"
+                     alt="{{ produit.name }}, {{ produit.category.name|lower }}">
             {% else %}
-                <div class="sans-image" style="aspect-ratio: 1">Pas d'image</div>
+                <div class="sans-image">Pas d'image</div>
             {% endif %}
-        </div>
-        {% include 'catalogue/_instrument.html.twig' %}
+            <div class="fiche-coins" aria-hidden="true">{{ include('_ornements/coins.svg.twig') }}</div>
         </div>
 
         <div class="fiche-infos">
+            <p class="surtitre"><a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">Collection {{ produit.category.name }}</a></p>
             <h1>{{ produit.name }}</h1>
-            <p>Catégorie : <a href="{{ path('app_catalogue_categorie', {slug: produit.category.slug}) }}">{{ produit.category.name }}</a></p>
             <p class="prix">{{ produit.priceInCents|prix }}</p>
 
+            {# L'indisponibilité (« Rupture de stock ») est affichée une seule fois, par le composant AddToCartButton. #}
             {% if produit.stock > 0 %}
-                <p class="disponible">En stock ({{ produit.stock }} disponible{{ produit.stock > 1 ? 's' : '' }})</p>
-            {% else %}
-                <p class="rupture">Rupture de stock</p>
+                <p class="disponible dispo{{ produit.stock <= 3 ? ' dispo-faible' : '' }}">{% if produit.stock <= 3 %}Plus que {{ produit.stock }}{% else %}En stock{% endif %}</p>
             {% endif %}
 
-            {% block ajout_panier %}<twig:AddToCartButton produitId="{{ produit.id }}" />{% endblock %}
+            {% block ajout_panier %}<twig:AddToCartButton id="ajout-fiche-{{ produit.id }}" :produit="produit" />{% endblock %}
+
+            <div class="fiche-filet">{{ include('_ornements/filet.svg.twig') }}</div>
 
             <h2>Description</h2>
-            <p>{{ produit.description|nl2br }}</p>
+            <div class="fiche-description">
+                {% for paragraphe in produit.description|replace({"\r\n": "\n"})|split("\n\n") %}
+                    {% if paragraphe|trim is not empty %}<p>{{ paragraphe|trim|nl2br }}</p>{% endif %}
+                {% endfor %}
+            </div>
+
+            <ul class="reassurance">
+                <li>Livraison offerte en Belgique</li>
+                <li>Paiement de démonstration : aucun débit réel</li>
+            </ul>
         </div>
+
+        {% include 'catalogue/_instrument.html.twig' %}
     </article>
+
+    {% if suggestions|default([]) is not empty %}
+        <section class="suggestions" aria-labelledby="titre-suggestions">
+            <h2 id="titre-suggestions">Dans la même collection</h2>
+            <ul class="grille grille-nouveautes">
+                {% for suggestion in suggestions %}
+                    <li>{{ include('catalogue/_carte_produit.html.twig', {produit: suggestion, niveau_titre: 3, prioritaire: false, contexte: 'suggestion'}) }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
 {% endblock %}

@@ -1,22 +1,24 @@
-{# Tableau des commandes. Variable attendue : commandes (itérable d'Order). #}
-<table class="tableau-commandes">
-    <caption class="sr-only">Liste de vos commandes</caption>
-    <thead>
-        <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Total</th>
-            <th scope="col"><span class="sr-only">Détail</span></th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for commande in commandes %}
+{# Tableau des commandes. Variable attendue : commandes (itérable d'Order). Défilement horizontal accessible au clavier sur petit écran. #}
+<div class="tableau-defilement" role="region" aria-label="Liste de vos commandes" tabindex="0">
+    <table class="tableau-commandes">
+        <caption class="sr-only">Liste de vos commandes</caption>
+        <thead>
             <tr>
-                <td><time datetime="{{ commande.createdAt|date('c') }}">{{ commande.createdAt|date('d/m/Y H:i') }}</time></td>
-                <td>{{ commande.status|trans }}</td>
-                <td class="prix">{{ commande.totalInCents|prix }}</td>
-                <td><a href="{{ path('app_compte_commande', {id: commande.id}) }}">Voir la commande du {{ commande.createdAt|date('d/m/Y') }}</a></td>
+                <th scope="col">Date</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Total</th>
+                <th scope="col"><span class="sr-only">Détail</span></th>
             </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            {% for commande in commandes %}
+                <tr>
+                    <td><time datetime="{{ commande.createdAt|date('c') }}">{{ commande.createdAt|date('d/m/Y H:i') }}</time></td>
+                    <td>{% include 'compte/_statut.html.twig' with {statut: commande.status} only %}</td>
+                    <td class="prix">{{ commande.totalInCents|prix }}</td>
+                    <td><a href="{{ path('app_compte_commande', {id: commande.id}) }}">Voir la commande du {{ commande.createdAt|date('d/m/Y') }}</a></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

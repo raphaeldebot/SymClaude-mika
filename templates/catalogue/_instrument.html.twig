@@ -1,6 +1,6 @@
 {# Panneau « Essayez l'instrument » : notes jouables au clavier / souris / tactile (contrôleur Stimulus « instrument »). #}
 {% set touches = {KeyA: 'Q', KeyS: 'S', KeyD: 'D', KeyF: 'F', KeyG: 'G', KeyH: 'H', KeyJ: 'J', KeyK: 'K'} %}
-<section class="instrument" data-controller="instrument"
+<section class="instrument fiche-instrument" data-controller="instrument"
          data-instrument-categorie-value="{{ produit.category.slug }}"
          data-instrument-nom-value="{{ produit.name }}"
          data-instrument-id-value="{{ produit.id }}"
@@ -27,7 +27,10 @@
         {% endfor %}
     </div>
 
-    <button type="button" class="bouton instrument-melodie" data-instrument-target="melodie" data-action="instrument#ecouterMelodie">
-        &#9835; Écouter la mélodie
+    <button type="button" class="bouton instrument-melodie" data-instrument-target="melodie" data-action="instrument#ecouterMelodie" aria-pressed="false">
+        <span class="melodie-icone melodie-icone-lecture" aria-hidden="true">&#9835;</span>
+        <span class="melodie-icone melodie-icone-arret" aria-hidden="true">&#9632;</span>
+        Écouter la mélodie
     </button>
+    <p class="instrument-mention discret">Simulation sonore : ce n'est pas un enregistrement acoustique de l'instrument. Le son reste coupé tant que vous ne l'activez pas ; un second appui sur « Écouter la mélodie » l'arrête.</p>
 </section>

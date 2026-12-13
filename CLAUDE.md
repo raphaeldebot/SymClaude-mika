@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 1. Contexte et Objectif du Projet
 
-Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) de **flûtes** (famille d'instruments choisie ; boutique « Les Flûtes Magiques » ; catégories actuelles : **Ocarina** et **Pipeau**, extensibles dans l'admin — ne pas en inventer d'autres), construite avec **Symfony 7.4 LTS**.
+Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) de **flûtes** (famille d'instruments choisie ; boutique « Sylphéa », signature « L'art du souffle », anciennement « Les Flûtes Magiques », renommée le 2026-12-08 ; catégories actuelles : **Ocarina** et **Pipeau**, extensibles dans l'admin — ne pas en inventer d'autres), construite avec **Symfony 7.4 LTS**.
+La direction artistique (palette, polices, accueil, collections, filtres) est décrite dans `docs/architecture/decisions/0006-identite-visuelle-sylphea.md` (ADR 0006).
 L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.

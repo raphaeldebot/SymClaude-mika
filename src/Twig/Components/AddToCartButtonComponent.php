@@ -33,6 +33,10 @@ final class AddToCartButtonComponent
     #[LiveProp(writable: true)]
     public int $quantite = 1;
 
+    /** Numéro de l'action : change la clé du message pour rejouer son animation à chaque clic. */
+    #[LiveProp]
+    public int $rang = 0;
+
     public ?string $message = null;
     public bool $succes = false;
 
@@ -43,6 +47,19 @@ final class AddToCartButtonComponent
         private readonly ProductRepository $produits,
         private readonly CartService $panier,
     ) {
+    }
+
+    /**
+     * Reçoit le produit déjà chargé par la carte ou la fiche (rendu initial seulement) : aucune requête de plus.
+     * Lors d'un rendu Live, seul produitId est rehydraté et le produit est relu une seule fois.
+     */
+    public function mount(?Product $produit = null): void
+    {
+        if (null !== $produit) {
+            $this->produit = $produit;
+            $this->produitCharge = true;
+            $this->produitId = $produit->getId()->toRfc4122();
+        }
     }
 
     public function getProduit(): ?Product
@@ -67,8 +84,9 @@ final class AddToCartButtonComponent
     {
         $maximum = max(1, $this->getQuantiteMax());
         $this->quantite = max(1, min($this->quantite, $maximum));
+        ++$this->rang;
 
-        $resultat = $this->panier->ajouter($this->produitId, $this->quantite);
+        $resultat = $this->panier->ajouter($this->produitId, $this->quantite, $this->getProduit());
         $this->succes = $resultat->estSucces();
         $this->message = match ($resultat) {
             ResultatAjoutPanier::Ajoute => 'Ajouté au panier.',

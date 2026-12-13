@@ -57,3 +57,5 @@ export default class extends Controller {
         this.element.classList.remove('joue');
     }
 }
+
+/* stimulusFetch: 'lazy' */

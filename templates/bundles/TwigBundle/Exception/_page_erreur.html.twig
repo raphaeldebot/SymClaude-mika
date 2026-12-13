@@ -1,0 +1,27 @@
+{# Socle commun des pages d'erreur publiques. AUTONOME : n'étend pas base.html.twig (ni panier, ni session, ni base de données),
+   car une erreur peut survenir justement dans ces couches. Aucun style inline. #}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <meta name="theme-color" content="#141813">
+        <title>{% block titre_page %}Erreur{% endblock %} · {{ nom_boutique }}</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="preload" href="{{ asset('fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="{{ asset('fonts/cormorant-garamond-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <link rel="stylesheet" href="{{ asset('styles/jetons.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/base.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/composants.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/pages.css') }}">
+    </head>
+    <body>
+        <main id="contenu" class="conteneur page page-erreur">
+            <p class="surtitre">{{ nom_boutique }}</p>
+            <h1>{% block titre %}Une erreur est survenue{% endblock %}</h1>
+            <p>{% block message %}Un incident empêche d'afficher cette page.{% endblock %}</p>
+            <p><a class="bouton" href="/">Retour à l'accueil</a></p>
+        </main>
+    </body>
+</html>

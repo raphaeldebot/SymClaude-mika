@@ -29,18 +29,28 @@ final class IllustrationInstrumentGeneratorTest extends TestCase
     public function testLeGenerateurProduitUnPngCarreValide(): void
     {
         $fichier = (new IllustrationInstrumentGenerator($this->dossier))->generer('Ocarina alto en do, céramique émaillée, 12 trous');
+        self::assertStringEndsWith('.webp', $fichier);
+        self::assertSame('image/webp', mime_content_type($this->dossier.'/'.$fichier));
 
         $infos = getimagesize($this->dossier.'/'.$fichier);
         self::assertIsArray($infos, 'Le fichier généré doit être une image lisible.');
-        self::assertSame(IMAGETYPE_PNG, $infos[2], 'L\'image doit être un PNG.');
+        self::assertSame(IMAGETYPE_WEBP, $infos[2], 'L\'image doit être un WebP.');
         self::assertSame([900, 900], [$infos[0], $infos[1]], 'L\'image doit mesurer 900 x 900 px.');
+    }
+
+    public function testLeNomDeFichierPorteLaVersionV4(): void
+    {
+        $nom = 'Pipeau soprano en do, buis, 8 trous';
+        $fichier = (new IllustrationInstrumentGenerator($this->dossier))->generer($nom);
+
+        self::assertSame(substr(md5('illustration-v4|'.$nom), 0, 12).'.webp', $fichier);
     }
 
     public function testLePipeauEstAussiUnPngValide(): void
     {
         $fichier = (new IllustrationInstrumentGenerator($this->dossier))->generer('Pipeau soprano en do, buis, 8 trous');
 
-        self::assertSame(IMAGETYPE_PNG, getimagesize($this->dossier.'/'.$fichier)[2]);
+        self::assertSame(IMAGETYPE_WEBP, getimagesize($this->dossier.'/'.$fichier)[2]);
     }
 
     public function testDeuxProduitsDifferentsDonnentDesImagesDifferentes(): void

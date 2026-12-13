@@ -161,6 +161,8 @@ final class CommandeServiceTest extends KernelTestCase
         $this->panier()->ajouter($produit->getId(), 1);
         $empreinte = $this->service()->preparer()->empreinte;
 
+        // Nouvelle requête simulée : l'état mémoïsé du panier est réinitialisé comme le fait le noyau.
+        $this->panier()->reset();
         $produit->setPriceInCents(1100);
         $this->em()->flush();
 
@@ -193,6 +195,7 @@ final class CommandeServiceTest extends KernelTestCase
         $this->panier()->ajouter($produit->getId(), 5);
         $empreinte = $this->service()->preparer()->empreinte;
 
+        $this->panier()->reset(); // nouvelle requête simulée
         $produit->setStock(2);
         $this->em()->flush();
 
@@ -215,6 +218,7 @@ final class CommandeServiceTest extends KernelTestCase
         $this->panier()->ajouter($autre->getId(), 1);
         $empreinte = $this->service()->preparer()->empreinte;
 
+        $this->panier()->reset(); // nouvelle requête simulée
         $produit->setActive(false);
         $this->em()->flush();
 

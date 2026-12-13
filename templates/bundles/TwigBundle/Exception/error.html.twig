@@ -1,0 +1,5 @@
+{% extends '@Twig/Exception/_page_erreur.html.twig' %}
+
+{% block titre_page %}Erreur {{ status_code }}{% endblock %}
+{% block titre %}Un contretemps{% endblock %}
+{% block message %}Un incident technique empêche d'afficher cette page (erreur {{ status_code }}). Merci de réessayer dans quelques instants.{% endblock %}

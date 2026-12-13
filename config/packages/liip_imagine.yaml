@@ -18,3 +18,7 @@ liip_imagine:
             quality: 85
             filters:
                 thumbnail: { size: [800, 800], mode: inset, allow_upscale: false }
+        product_medium:
+            quality: 80
+            filters:
+                thumbnail: { size: [600, 600], mode: outbound }
