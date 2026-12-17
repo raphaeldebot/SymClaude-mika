@@ -19,11 +19,6 @@ final class InscriptionType extends AbstractType
     {
         // DTO immuable : le formulaire le construit via empty_data, l'écriture par propriété est neutralisée.
         $builder
-            ->add('email', EmailType::class, [
-                'label' => 'Email',
-                'setter' => self::ignorer(...),
-                'attr' => ['autocomplete' => 'email', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'maxlength' => 180],
-            ])
             ->add('prenom', TextType::class, [
                 'label' => 'Prénom',
                 'setter' => self::ignorer(...),
@@ -33,6 +28,11 @@ final class InscriptionType extends AbstractType
                 'label' => 'Nom',
                 'setter' => self::ignorer(...),
                 'attr' => ['autocomplete' => 'family-name', 'autocapitalize' => 'words', 'spellcheck' => 'false', 'maxlength' => 100],
+            ])
+            ->add('email', EmailType::class, [
+                'label' => 'Email',
+                'setter' => self::ignorer(...),
+                'attr' => ['autocomplete' => 'email', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'maxlength' => 180],
             ])
             ->add('motDePasse', PasswordType::class, [
                 'label' => 'Mot de passe',

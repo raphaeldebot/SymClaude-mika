@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Admin;
 
+use App\Enum\OrderStatus;
+use App\Factory\OrderFactory;
+use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -76,6 +79,62 @@ final class UtilisateurAdminControllerTest extends WebTestCase
             self::assertStringNotContainsString('$2y$', $client->getResponse()->getContent(), 'Aucun hash ne doit apparaître.');
             self::assertStringNotContainsString('$argon', $client->getResponse()->getContent());
         }
+    }
+
+    public function testBadgesClientEtAdministrateurDansLaListe(): void
+    {
+        $client = static::createClient();
+        $admin = UserFactory::new()->admin()->create(['email' => 'chef@exemple.test']);
+        UserFactory::createOne(['email' => 'vide@exemple.test', 'roles' => []]);
+        UserFactory::createOne(['email' => 'simple@exemple.test', 'roles' => ['ROLE_USER']]);
+        $client->loginUser($admin);
+
+        $crawler = $client->request('GET', '/admin/user');
+
+        self::assertResponseIsSuccessful();
+        $ligne = static fn (string $email): string => $crawler->filter('tr')->reduce(static fn ($tr): bool => str_contains($tr->text(), $email))->first()->text();
+        self::assertStringContainsString('Administrateur', $ligne('chef@exemple.test'));
+        self::assertStringContainsString('Client', $ligne('vide@exemple.test'));
+        self::assertStringNotContainsString('Administrateur', $ligne('vide@exemple.test'));
+        self::assertStringContainsString('Client', $ligne('simple@exemple.test'));
+        self::assertSelectorExists('.badge-role--administrateur');
+        self::assertSelectorExists('.badge-role--client');
+    }
+
+    public function testNombreDeCommandesEtLienVersSesCommandes(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::new()->admin()->create());
+        $acheteur = UserFactory::createOne(['email' => 'acheteur@exemple.test']);
+        $autre = UserFactory::createOne(['email' => 'autre@exemple.test']);
+        $produit = ProductFactory::createOne(['stock' => 9]);
+        OrderFactory::new(['user' => $acheteur])->avecLignes([[$produit, 1]], OrderStatus::Paid)->create();
+        OrderFactory::new(['user' => $acheteur])->avecLignes([[$produit, 1]], OrderStatus::Cancelled)->create();
+        OrderFactory::new(['user' => $autre])->avecLignes([[$produit, 1]], OrderStatus::Paid)->create();
+
+        $crawler = $client->request('GET', '/admin/user/'.$acheteur->getId()->toRfc4122());
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression('/Commandes\s+2\b/', $crawler->filter('body')->text());
+        $lien = $crawler->selectLink('Voir ses commandes')->first();
+        self::assertCount(1, $lien);
+        $url = $lien->link()->getUri();
+        self::assertStringContainsString('acheteur', urldecode($url));
+
+        $client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $liste = $client->getCrawler()->filter('table')->text();
+        self::assertStringContainsString('acheteur@exemple.test', $liste);
+        self::assertStringNotContainsString('autre@exemple.test', $liste);
+    }
+
+    public function testUnClientSimpleNAPasAccesAuxUtilisateurs(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne());
+
+        $client->request('GET', '/admin/user');
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testCreationEtSuppressionDUtilisateurSontRefusees(): void

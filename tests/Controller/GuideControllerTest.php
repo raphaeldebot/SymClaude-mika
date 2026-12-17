@@ -70,12 +70,13 @@ final class GuideControllerTest extends WebTestCase
         $lien = $crawler->filter('footer a[href="/guide"]');
         self::assertCount(1, $lien);
         self::assertSame('page', $lien->attr('aria-current'));
-        // En-tête : aucun lien actif (le guide n'y figure pas).
-        self::assertCount(0, $crawler->filter('header a[aria-current="page"]'));
+        // En-tête : le lien du guide y figure (lot 4) et est le seul lien actif.
+        self::assertCount(1, $crawler->filter('header a[aria-current="page"]'));
+        self::assertSame('page', $crawler->filter('header a[href="/guide"]')->attr('aria-current'));
 
         $crawler = $client->request('GET', '/');
         self::assertSame('false', $crawler->filter('footer a[href="/guide"]')->attr('aria-current'));
-        self::assertCount(0, $crawler->filter('header a[href="/guide"]'));
+        self::assertSame('false', $crawler->filter('header a[href="/guide"]')->attr('aria-current'));
     }
 
     public function testAucunStyleInlineEtMethodeGetSeulement(): void

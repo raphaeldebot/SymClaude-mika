@@ -1,0 +1,15 @@
+{#
+    Indicateur d'étapes du tunnel de commande. Variable attendue : etape (1 à 4).
+    1 Panier, 2 Livraison, 3 Paiement, 4 Confirmation : l'étape courante porte aria-current="step".
+#}
+{% set etapes = {1: 'Panier', 2: 'Livraison', 3: 'Paiement', 4: 'Confirmation'} %}
+<nav class="etapes-commande" aria-label="Progression de la commande">
+    <ol aria-label="Étapes de la commande">
+        {% for numero, libelle in etapes %}
+            <li class="etape{{ numero < etape ? ' etape-faite' : (numero == etape ? ' etape-courante') }}"{% if numero == etape %} aria-current="step"{% endif %}>
+                <span class="etape-numero" aria-hidden="true">{{ numero < etape ? '✓' : numero }}</span>
+                <span class="etape-libelle">{{ libelle }}{% if numero < etape %}<span class="sr-only"> (terminée)</span>{% elseif numero == etape %}<span class="sr-only"> (étape en cours)</span>{% endif %}</span>
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

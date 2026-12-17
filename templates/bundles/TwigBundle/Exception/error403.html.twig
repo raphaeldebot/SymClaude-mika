@@ -1,0 +1,9 @@
+{% extends '@Twig/Exception/_page_erreur.html.twig' %}
+
+{% block titre_page %}Accès refusé{% endblock %}
+{% block titre %}Accès refusé{% endblock %}
+{% block message %}Cette porte reste close : vous n'avez pas les droits nécessaires pour consulter cette page. Si vous pensez à une erreur, connectez-vous avec le bon compte.{% endblock %}
+{% block actions %}
+    <a class="bouton" href="/">Retour à l'accueil</a>
+    <a class="bouton bouton-secondaire" href="/connexion">Se connecter</a>
+{% endblock %}

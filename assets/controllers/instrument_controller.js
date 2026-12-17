@@ -62,8 +62,10 @@ export default class extends Controller {
                 }
                 this.majAria(i);
             });
-            const touches = this.toucheTargets.map((t) => t.textContent).join(' ');
-            this.aideTarget.textContent = `Appuyez sur ${touches} ou touchez les trous lumineux.`;
+            // L aide garde ses éléments kbd : on n en met à jour que le texte, dans le même ordre.
+            this.aideTarget.querySelectorAll("kbd").forEach((k, i) => {
+                k.textContent = this.toucheTargets[i].textContent;
+            });
         } catch {
             // API indisponible ou refusée : on garde l'équivalent AZERTY affiché par défaut.
         }
@@ -190,6 +192,11 @@ export default class extends Controller {
         }
         const cible = event.target;
         if (cible instanceof Element && (cible.closest(CHAMPS_SAISIE) || cible.isContentEditable)) {
+            return;
+        }
+        // Critère WCAG 2.1.4 (raccourcis à une seule touche) : tant que le son est coupé, les touches ne jouent que
+        // si le focus est dans le panneau ; le bouton son de l'en-tête sert de mécanisme de désactivation.
+        if (!estActif() && !(cible instanceof Node && this.element.contains(cible))) {
             return;
         }
         event.preventDefault();

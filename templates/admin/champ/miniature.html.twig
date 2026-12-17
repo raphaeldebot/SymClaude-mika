@@ -1,6 +1,6 @@
-{# Vignette d'un produit (LiipImagine « product_thumb ») : le champ ne contient que le nom de fichier. #}
+{# Vignette d'un produit (LiipImagine « product_thumb », 300 px) affichée en 64 px : le champ ne contient que le nom de fichier. #}
 {% if field.value %}
-    <img src="{{ url_image_snapshot(field.value)|miniature_produit('product_thumb') }}" alt="" width="48" height="48" loading="lazy">
+    <img class="miniature-produit" src="{{ url_image_snapshot(field.value)|miniature_produit('product_thumb') }}" alt="" width="64" height="64" loading="lazy">
 {% else %}
-    <span aria-label="Aucune image">&mdash;</span>
+    <span class="miniature-produit miniature-produit--vide">Aucune image</span>
 {% endif %}

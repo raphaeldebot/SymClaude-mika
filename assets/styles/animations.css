@@ -37,6 +37,14 @@
     100% { opacity: 0; transform: none; }
 }
 
+/* Coche de succès dans le bouton d'ajout : visible 2 s puis effacée (opacity seule) */
+@keyframes coche-ajout {
+    0% { opacity: 0; transform: scale(.6); }
+    12%, 75% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+}
+.ajout-reussi { animation: coche-ajout 2s var(--courbe-douce) both; }
+
 /* ---------- Badge du panier (pop_controller rejoue .pop au changement de valeur) ---------- */
 @keyframes pop-valeur {
     0% { transform: scale(1); }
@@ -92,7 +100,7 @@
     }
     html { scroll-behavior: auto; }
     /* Sans animation, le message reste affiché jusqu'au prochain rendu */
-    .ajout-message .flash { animation: none; }
+    .ajout-message .flash, .ajout-reussi { animation: none; }
     .carte:hover, .carte:focus-within,
     .carte:hover .carte-media img, .carte:focus-within .carte-media img { transform: none; }
     .heros-surtitre, .heros h1, .heros-intro, .heros-actions { animation: none; }

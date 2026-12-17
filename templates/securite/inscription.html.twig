@@ -46,16 +46,20 @@
         {{ form_start(formulaire, {attr: {class: 'formulaire formulaire-carte'}}) }}
             {{ form_errors(formulaire) }}
             <fieldset class="groupe">
-                <legend>Vos coordonnées</legend>
-                {{ _self.champ(formulaire.email, "Votre adresse email sert d'identifiant de connexion.") }}
+                <legend>Vous</legend>
                 <div class="champs-deux">
                     {{ _self.champ(formulaire.prenom) }}
                     {{ _self.champ(formulaire.nom) }}
                 </div>
             </fieldset>
 
+            {# L'email précède immédiatement le mot de passe : un gestionnaire de mots de passe n'y verra pas un champ « Nom ». #}
             <fieldset class="groupe" data-controller="mot-de-passe" data-mot-de-passe-min-value="{{ constant('App\\Dto\\Inscription::MOT_DE_PASSE_MIN') }}" data-mot-de-passe-max-value="{{ constant('App\\Dto\\Inscription::MOT_DE_PASSE_MAX') }}">
-                <legend>Votre mot de passe</legend>
+                <legend>Vos identifiants</legend>
+
+                {{ _self.champ(formulaire.email, "Votre adresse email sert d'identifiant de connexion.") }}
+                {{ _self.champ(formulaire.motDePasse, null, ['conditions-titre']) }}
+                {{ _self.champ(formulaire.confirmation) }}
 
                 <div class="conditions" id="conditions-mot-de-passe">
                     <p class="conditions-titre" id="conditions-titre">Conditions à respecter</p>
@@ -65,9 +69,6 @@
                         <li data-mot-de-passe-target="condition" data-condition="correspondance">Identique dans les deux champs.</li>
                     </ul>
                 </div>
-
-                {{ _self.champ(formulaire.motDePasse, null, ['conditions-titre']) }}
-                {{ _self.champ(formulaire.confirmation) }}
 
                 {# Aides de saisie : affichées seulement si le JavaScript est actif (le serveur reste l'autorité). #}
                 <div class="mdp-outils" data-mot-de-passe-target="outils" hidden>

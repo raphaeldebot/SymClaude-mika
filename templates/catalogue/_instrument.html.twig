@@ -4,10 +4,11 @@
          data-instrument-categorie-value="{{ produit.category.slug }}"
          data-instrument-nom-value="{{ produit.name }}"
          data-instrument-id-value="{{ produit.id }}"
-         data-action="keydown@window->instrument#toucheEnfoncee keyup@window->instrument#toucheRelachee blur@window->instrument#toutRelacher visibilitychange@document->instrument#toutRelacher"
+         data-action="keydown@window->instrument#toucheEnfoncee keyup@window->instrument#toucheRelachee blur@window->instrument#toutRelacher pagehide@window->instrument#toutRelacher visibilitychange@document->instrument#toutRelacher turbo:before-visit@document->instrument#toutRelacher"
          aria-labelledby="instrument-titre">
     <h2 id="instrument-titre">Essayez l'instrument</h2>
-    <p class="instrument-aide" data-instrument-target="aide">Appuyez sur Q S D F G H J K ou touchez les trous lumineux.</p>
+    <p class="instrument-invite">Faire sonner l'instrument : jouez les huit notes de sa gamme, au clavier, à la souris ou au doigt.</p>
+    <p class="instrument-aide" data-instrument-target="aide">Au clavier, appuyez sur {% for lettre in touches %}<kbd>{{ lettre }}</kbd>{{ loop.last ? '' : ' ' }}{% endfor %} (Maj pour l'octave supérieure). Sur écran tactile, touchez ou faites glisser le doigt sur les trous lumineux.</p>
 
     <div class="instrument-appel" data-instrument-target="appel" role="status" hidden>
         <p>Activez le son pour jouer.</p>
@@ -19,7 +20,7 @@
             <button type="button" class="trou" data-instrument-target="pastille"
                     data-index="{{ loop.index0 }}" data-code="{{ code }}"
                     aria-label="Jouer la note {{ loop.index }}, touche {{ lettre }}"
-                    data-action="pointerdown->instrument#appuyer pointerenter->instrument#entrer pointerup->instrument#relacherPointeur pointerleave->instrument#relacherPointeur pointercancel->instrument#relacherPointeur click->instrument#activer contextmenu->instrument#bloquer">
+                    data-action="pointerdown->instrument#appuyer pointerenter->instrument#entrer pointerup->instrument#relacherPointeur pointerleave->instrument#relacherPointeur pointercancel->instrument#relacherPointeur touchcancel->instrument#relacherPointeur click->instrument#activer contextmenu->instrument#bloquer">
                 <span class="trou-lueur" aria-hidden="true"></span>
                 <span class="trou-note" data-instrument-target="nom" aria-hidden="true">{{ loop.index }}</span>
                 <kbd class="trou-touche" data-instrument-target="touche" aria-hidden="true">{{ lettre }}</kbd>

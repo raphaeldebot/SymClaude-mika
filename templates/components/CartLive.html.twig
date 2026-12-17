@@ -1,4 +1,12 @@
 <div{{ attributes }}>
+    {# Région vocale permanente : annonce le résultat de chaque modification (quantité, retrait, vidage) sans déplacer le focus. #}
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {%- if this.lignes is empty -%}
+            Votre panier est vide.
+        {%- else -%}
+            Panier : {{ this.nombreArticles }} article{{ this.nombreArticles > 1 ? 's' : '' }}, sous-total {{ this.sousTotalEnCentimes|prix }}.
+        {%- endif -%}
+    </p>
     {# Avertissements du CartService (articles retirés, quantités ramenées au stock) : les retraits sont annoncés avec plus d'urgence. #}
     {% for avertissement in this.avertissements %}
         {% set retrait = 'retiré' in avertissement %}
@@ -34,6 +42,9 @@
                             <span class="discret">{{ produit.priceInCents|prix }} l'unité</span>
                             {% if ligne.quantite >= ligne.quantiteMax %}
                                 <span class="discret ligne-plafond">Quantité maximale atteinte pour cet article.</span>
+                            {% endif %}
+                            {% if produit.stock <= 3 %}
+                                <span class="ligne-stock-faible">Plus que {{ produit.stock }} en stock.</span>
                             {% endif %}
                         </div>
                         <div class="ligne-quantite" role="group" aria-label="Quantité de {{ produit.name }}">

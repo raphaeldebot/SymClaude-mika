@@ -120,3 +120,35 @@ Les emails de confirmation ne partent pas pendant la requête : ils sont placés
 | Modification de code non visible | Attendre 2 s (revalidation OPcache), rafraîchir. Si ce n'est pas suffisant : `docker compose restart php nginx`. |
 
 Pour les réglages de performance du bind mount Windows (volumes nommés, OPcache, pool php-fpm, canal `doctrine` exclu du journal), voir [performance-dev.md](performance-dev.md). Compression gzip et en-têtes de cache de nginx (`/assets/`, `/media/cache/`, `/uploads/products/`), mesures avant/après et options pour la cause racine (9p + debug) : [performance-sylphea.md](performance-sylphea.md). Après une modification de `docker/nginx/default.conf` : `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`.
+
+## 7. Base de test et PHPUnit
+
+- La base de test est `<nom>_test<token>` (`config/packages/doctrine.yaml`, `dbname_suffix`) : `app_test` sans `TEST_TOKEN`. Foundry (`ResetDatabase`, `reset.mode: auto` dans `config/packages/zenstruck_foundry.yaml`) la réinitialise pour les tests qui l'utilisent.
+- **Un seul agent ou processus à la fois sur la base de test.** Deux suites lancées en même temps, ou une suite pendant un `doctrine:fixtures:load --env=test`, se détruisent mutuellement (réinitialisation du schéma en cours d'exécution). Vérifier qu'aucun `phpunit` ne tourne avant d'en lancer un autre.
+- Après un changement de signature (constructeur d'un service, composant Live, route, paramètre de configuration), vider le cache de test avant de relancer les tests :
+
+```bash
+docker compose exec php php bin/console cache:clear --env=test
+docker compose exec php php bin/phpunit
+```
+
+- Ne pas piper la sortie de PHPUnit vers `head` : la fermeture du tube interrompt le run et peut laisser la base de test dans un état partiel. Lire la sortie complète (la suite dure plusieurs minutes), ou filtrer par `--filter` ou par fichier.
+
+## 8. Données de démonstration : illustrations
+
+La commande `app:illustrations:regenerer` remplace les illustrations GD « v4 » des produits de démonstration par le rendu « v5 », sans recharger les fixtures (`src/Command/RegenererIllustrationsCommand.php`).
+
+```bash
+# Simulation (par défaut) : liste les produits concernés, n'écrit rien
+docker compose exec php php bin/console app:illustrations:regenerer
+docker compose exec php php bin/console app:illustrations:regenerer --dry-run
+
+# Application : écrit les nouveaux fichiers et met à jour la base
+docker compose exec php php bin/console app:illustrations:regenerer --force
+```
+
+- Ne concerne que les produits dont `image_filename` est exactement le nom v4 produit pour leur nom. Une image envoyée par l'administration n'est jamais touchée, et les autres produits sont comptés et laissés en place.
+- Le nouveau fichier est écrit à côté de l'ancien dans `public/uploads/products/` (ignoré par git). **Les anciens fichiers ne sont jamais supprimés** : ils peuvent encore servir aux instantanés des commandes. Leur nettoyage est manuel.
+- Seule la colonne `image_filename` est modifiée, dans une transaction (`UPDATE … WHERE image_filename = :ancien`) : ni `updated_at`, ni prix, ni stock, ni commandes.
+- Refus en `APP_ENV=prod`. Les options `--force` et `--dry-run` sont incompatibles.
+- Les miniatures Liip des nouvelles images sont créées au premier affichage.

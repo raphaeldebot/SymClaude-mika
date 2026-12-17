@@ -1,45 +1,234 @@
 {% extends '@EasyAdmin/page/content.html.twig' %}
 
+{#
+    Tableau de bord (ADR 0007, § 7 ; lot 11). Uniquement des données réelles ; chaque bloc a son état vide.
+    Graphiques en SVG rendu côté serveur : aucun script, aucun attribut style (CSP).
+#}
+
+
 {% block content_title %}Tableau de bord{% endblock %}
 
 {% block main %}
-    <p>Bienvenue dans l'administration de la boutique. Les compteurs ci-dessous ouvrent les listes correspondantes.</p>
+    {% set tdb = tableauDeBord %}
+    {% set crudProduit = 'App\\Controller\\Admin\\ProductCrudController' %}
+    {% set crudCategorie = 'App\\Controller\\Admin\\CategoryCrudController' %}
+    {% set crudCommande = 'App\\Controller\\Admin\\OrderCrudController' %}
+    {% set crudUtilisateur = 'App\\Controller\\Admin\\UserCrudController' %}
 
-    <div class="row">
-        <div class="col-md-6 col-xl-3 mb-4">
-            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\OrderCrudController').setAction('index').set('filters[status][value]', 'paid') }}">
-                <div class="card-body">
-                    <h3 class="h6">Commandes payées à expédier</h3>
-                    <p class="display-6 mb-0">{{ commandesAExpedier }}</p>
-                </div>
-            </a>
+    <div class="tdb">
+        <section aria-labelledby="tdb-indicateurs">
+            <h2 id="tdb-indicateurs" class="tdb-titre">Indicateurs</h2>
+
+            <ul class="tdb-cartes">
+                <li>
+                    <a class="tdb-carte" href="{{ ea_url().setController(crudProduit).setAction('index') }}">
+                        <span class="tdb-carte-libelle">Produits</span>
+                        <span class="tdb-carte-valeur">{{ tdb.produitsTotal }}</span>
+                        <span class="tdb-carte-note">Tous les produits, actifs ou non</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="tdb-carte" href="{{ ea_url().setController(crudProduit).setAction('index').set('filters[active][value]', 1) }}">
+                        <span class="tdb-carte-libelle">Produits actifs</span>
+                        <span class="tdb-carte-valeur">{{ tdb.produitsActifs }}</span>
+                        <span class="tdb-carte-note">En vente dans la boutique</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="tdb-carte" href="{{ ea_url().setController(crudUtilisateur).setAction('index').set('filters[roles][comparison]', 'not like').set('filters[roles][value]', 'ROLE_ADMIN') }}">
+                        <span class="tdb-carte-libelle">Clients</span>
+                        <span class="tdb-carte-valeur">{{ tdb.clients }}</span>
+                        <span class="tdb-carte-note">Comptes sans rôle administrateur</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="tdb-carte" href="{{ ea_url().setController(crudCommande).setAction('index') }}">
+                        <span class="tdb-carte-libelle">Commandes</span>
+                        <span class="tdb-carte-valeur">{{ tdb.commandesTotal }}</span>
+                        <span class="tdb-carte-note">Tous statuts confondus</span>
+                    </a>
+                </li>
+                <li>
+                    <div class="tdb-carte tdb-carte--ventes">
+                        <span class="tdb-carte-libelle">Ventes simulées</span>
+                        <span class="tdb-carte-valeur">{{ tdb.ventesEnCentimes|prix }}</span>
+                        <span class="tdb-carte-note">
+                            {{ tdb.commandesVendues }} commande{{ tdb.commandesVendues > 1 ? 's' : '' }} :
+                            <a href="{{ ea_url().setController(crudCommande).setAction('index').set('filters[status][comparison]', '=').set('filters[status][value]', 'paid') }}">{{ tdb.commandesPayees }} payée{{ tdb.commandesPayees > 1 ? 's' : '' }}</a>,
+                            <a href="{{ ea_url().setController(crudCommande).setAction('index').set('filters[status][comparison]', '=').set('filters[status][value]', 'shipped') }}">{{ tdb.commandesExpediees }} expédiée{{ tdb.commandesExpediees > 1 ? 's' : '' }}</a>
+                        </span>
+                        <span class="tdb-carte-note">
+                            Remboursées, à part :
+                            <a href="{{ ea_url().setController(crudCommande).setAction('index').set('filters[status][comparison]', '=').set('filters[status][value]', 'refunded') }}">{{ tdb.commandesRemboursees }} ({{ tdb.rembourseEnCentimes|prix }})</a>
+                        </span>
+                    </div>
+                </li>
+                <li>
+                    <a class="tdb-carte" href="{{ ea_url().setController(crudCommande).setAction('index').set('filters[status][comparison]', '=').set('filters[status][value]', 'pending_payment') }}">
+                        <span class="tdb-carte-libelle">En attente de paiement</span>
+                        <span class="tdb-carte-valeur">{{ tdb.commandesEnAttente }}</span>
+                        <span class="tdb-carte-note">Commandes validées, pas encore payées</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="tdb-carte{{ tdb.commandesPayees > 0 ? ' tdb-carte--attention' : '' }}" href="{{ ea_url().setController(crudCommande).setAction('index').set('filters[status][comparison]', '=').set('filters[status][value]', 'paid') }}">
+                        <span class="tdb-carte-libelle">Payées à expédier</span>
+                        <span class="tdb-carte-valeur">{{ tdb.commandesPayees }}</span>
+                        <span class="tdb-carte-note">Commandes payées, pas encore expédiées</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="tdb-carte{{ tdb.ruptures > 0 ? ' tdb-carte--alerte' : '' }}" href="{{ ea_url().setController(crudProduit).setAction('index').set('filters[active][value]', 1).set('filters[stock][comparison]', '=').set('filters[stock][value]', 'rupture') }}">
+                        <span class="tdb-carte-libelle">Ruptures</span>
+                        <span class="tdb-carte-valeur">{{ tdb.ruptures }}</span>
+                        <span class="tdb-carte-note">Produits actifs à stock 0</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="tdb-carte{{ tdb.stockFaible > 0 ? ' tdb-carte--attention' : '' }}" href="{{ ea_url().setController(crudProduit).setAction('index').set('filters[active][value]', 1).set('filters[stock][comparison]', '=').set('filters[stock][value]', 'faible') }}">
+                        <span class="tdb-carte-libelle">Stock faible</span>
+                        <span class="tdb-carte-valeur">{{ tdb.stockFaible }}</span>
+                        <span class="tdb-carte-note">Produits actifs avec 1 à {{ tdb.seuilStockFaible }} en stock</span>
+                    </a>
+                </li>
+            </ul>
+
+            <aside class="tdb-definitions" aria-label="Définitions des indicateurs">
+                <h3 class="tdb-definitions-titre">Définitions</h3>
+                <dl>
+                    <dt>Ventes simulées</dt>
+                    <dd>Somme des totaux TTC des commandes payées et expédiées. Les paiements sont fictifs (références FAKE-, MANUEL-, DEMO-). Les commandes remboursées sont comptées à part ; les paniers, commandes en attente et annulées ne sont pas comptés.</dd>
+                    <dt>Ruptures</dt>
+                    <dd>Produits actifs dont le stock est à 0. Les produits désactivés ne sont pas comptés.</dd>
+                    <dt>Stock faible</dt>
+                    <dd>Produits actifs dont le stock est compris entre 1 et {{ tdb.seuilStockFaible }}. Les ruptures sont exclues : elles ont leur propre indicateur.</dd>
+                    <dt>Clients</dt>
+                    <dd>Comptes sans rôle administrateur.</dd>
+                </dl>
+            </aside>
+        </section>
+
+        <section aria-labelledby="tdb-raccourcis">
+            <h2 id="tdb-raccourcis" class="tdb-titre">Raccourcis</h2>
+            <ul class="tdb-raccourcis">
+                <li><a class="tdb-raccourci tdb-raccourci--principal" href="{{ ea_url().setController(crudProduit).setAction('new') }}">Nouveau produit</a></li>
+                <li><a class="tdb-raccourci" href="{{ ea_url().setController(crudCategorie).setAction('index') }}">Catégories</a></li>
+                <li><a class="tdb-raccourci" href="{{ ea_url().setController(crudCommande).setAction('index') }}">Commandes</a></li>
+            </ul>
+        </section>
+
+        <div class="tdb-colonnes">
+            <section aria-labelledby="tdb-dernieres">
+                <h2 id="tdb-dernieres" class="tdb-titre">Dernières commandes</h2>
+                {% if tdb.dernieresCommandes is empty %}
+                    <p class="tdb-vide">Aucune commande pour l'instant.</p>
+                {% else %}
+                    <div class="tdb-tableau" role="region" aria-label="Dernières commandes" tabindex="0">
+                        <table class="tdb-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Référence</th>
+                                    <th scope="col">Client</th>
+                                    <th scope="col">Date</th>
+                                    <th scope="col" class="tdb-droite">Total TTC</th>
+                                    <th scope="col">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for commande in tdb.dernieresCommandes %}
+                                    <tr>
+                                        <th scope="row"><a href="{{ ea_url().setController(crudCommande).setAction('detail').setEntityId(commande.id) }}">{{ commande.reference }}</a></th>
+                                        <td>{{ commande.client }}</td>
+                                        <td>{{ commande.creeeLe|date('d/m/Y H:i') }}</td>
+                                        <td class="tdb-droite">{{ commande.totalEnCentimes|prix }}</td>
+                                        <td>{% include 'admin/_badge_statut.html.twig' with {statut: commande.statut} only %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="tdb-suite"><a href="{{ ea_url().setController(crudCommande).setAction('index') }}">Toutes les commandes</a></p>
+                {% endif %}
+            </section>
+
+            <section aria-labelledby="tdb-reappro">
+                <h2 id="tdb-reappro" class="tdb-titre">Produits à réapprovisionner</h2>
+                {% if tdb.aReapprovisionner is empty %}
+                    <p class="tdb-vide">Aucun produit actif en rupture ni à stock faible.</p>
+                {% else %}
+                    <div class="tdb-tableau" role="region" aria-label="Produits à réapprovisionner" tabindex="0">
+                        <table class="tdb-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Produit</th>
+                                    <th scope="col">Catégorie</th>
+                                    <th scope="col" class="tdb-droite">Stock</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for produit in tdb.aReapprovisionner %}
+                                    <tr>
+                                        <th scope="row"><a href="{{ ea_url().setController(crudProduit).setAction('detail').setEntityId(produit.id) }}">{{ produit.nom }}</a></th>
+                                        <td>{{ produit.categorie }}</td>
+                                        <td class="tdb-droite">
+                                            {% if produit.stock == 0 %}
+                                                <span class="badge-stock badge-stock--rupture">Rupture</span>
+                                            {% else %}
+                                                <span class="badge-stock badge-stock--faible">{{ produit.stock }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
         </div>
 
-        <div class="col-md-6 col-xl-3 mb-4">
-            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\OrderCrudController').setAction('index').set('filters[status][value]', 'pending_payment') }}">
-                <div class="card-body">
-                    <h3 class="h6">Commandes en attente de paiement</h3>
-                    <p class="display-6 mb-0">{{ commandesEnAttentePaiement }}</p>
+        <section aria-labelledby="tdb-graphiques">
+            <h2 id="tdb-graphiques" class="tdb-titre">Répartitions et évolution</h2>
+            <div class="tdb-graphiques">
+                <div class="tdb-panneau tdb-panneau--large">
+                    {% include 'admin/_graphique_barres.svg.twig' with {
+                        id: 'graphique-ventes',
+                        titre: 'Ventes simulées sur ' ~ (tdb.ventesParJour|length) ~ ' jours',
+                        description: 'Montant des commandes payées et expédiées, par jour (date de paiement). Total de la période : ' ~ tdb.ventesDeLaPeriode|prix ~ '.',
+                        graphique: tdb.graphiqueVentes,
+                        format: 'prix',
+                        colonne: 'Jour',
+                        unite: 'Ventes simulées',
+                        legende: false,
+                        vide: 'Aucune vente simulée sur la période.',
+                    } only %}
                 </div>
-            </a>
-        </div>
-
-        <div class="col-md-6 col-xl-3 mb-4">
-            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\ProductCrudController').setAction('index').set('filters[stock][value]', 0) }}">
-                <div class="card-body">
-                    <h3 class="h6">Produits en rupture (stock à 0)</h3>
-                    <p class="display-6 mb-0">{{ produitsEnRupture }}</p>
+                <div class="tdb-panneau">
+                    {% include 'admin/_graphique_barres.svg.twig' with {
+                        id: 'graphique-statuts',
+                        titre: 'Commandes par statut',
+                        description: 'Nombre de commandes dans chaque statut.',
+                        graphique: tdb.graphiqueStatuts,
+                        format: 'nombre',
+                        colonne: 'Statut',
+                        unite: 'Commandes',
+                        legende: true,
+                        vide: 'Aucune commande pour l\'instant.',
+                    } only %}
                 </div>
-            </a>
-        </div>
-
-        <div class="col-md-6 col-xl-3 mb-4">
-            <a class="card text-decoration-none h-100" href="{{ ea_url().setController('App\\Controller\\Admin\\ProductCrudController').setAction('index').set('filters[active][value]', 1).set('filters[stock][comparison]', '<=').set('filters[stock][value]', seuilStockFaible) }}">
-                <div class="card-body">
-                    <h3 class="h6">Produits actifs à stock faible (≤ {{ seuilStockFaible }})</h3>
-                    <p class="display-6 mb-0">{{ produitsStockFaible }}</p>
+                <div class="tdb-panneau">
+                    {% include 'admin/_graphique_barres.svg.twig' with {
+                        id: 'graphique-categories',
+                        titre: 'Produits actifs par catégorie',
+                        description: 'Nombre de produits en vente dans chaque catégorie.',
+                        graphique: tdb.graphiqueCategories,
+                        format: 'nombre',
+                        colonne: 'Catégorie',
+                        unite: 'Produits actifs',
+                        legende: true,
+                        vide: 'Aucun produit actif.',
+                    } only %}
                 </div>
-            </a>
-        </div>
+            </div>
+        </section>
     </div>
 {% endblock %}

@@ -23,7 +23,7 @@ class CategoryRepository extends ServiceEntityRepository
 
     /**
      * Collections = catégories ayant au moins un produit actif, triées par nom, avec le nombre de
-     * produits actifs et l'image du produit actif le plus récent (deux requêtes, pas de N + 1).
+     * produits actifs et les 3 images des produits actifs les plus récents (deux requêtes, pas de N + 1).
      *
      * @return list<ApercuCollection>
      */
@@ -43,19 +43,19 @@ class CategoryRepository extends ServiceEntityRepository
             'SELECT category_id, image_filename FROM ('
             .'SELECT category_id, image_filename, ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY created_at DESC, id DESC) AS rang '
             .'FROM product WHERE is_active = 1 AND image_filename IS NOT NULL'
-            .') t WHERE rang = 1',
+            .') t WHERE rang <= 3 ORDER BY category_id, rang',
         );
         $imagesParCategorie = [];
         foreach ($images as $ligne) {
-            $imagesParCategorie[Uuid::fromBinary($ligne['category_id'])->toRfc4122()] = $ligne['image_filename'];
+            $imagesParCategorie[Uuid::fromBinary($ligne['category_id'])->toRfc4122()][] = $ligne['image_filename'];
         }
 
         return array_map(
-            static fn (array $ligne): ApercuCollection => new ApercuCollection(
-                $ligne[0],
-                (int) $ligne['nombre'],
-                $imagesParCategorie[$ligne[0]->getId()->toRfc4122()] ?? null,
-            ),
+            static function (array $ligne) use ($imagesParCategorie): ApercuCollection {
+                $images = $imagesParCategorie[$ligne[0]->getId()->toRfc4122()] ?? [];
+
+                return new ApercuCollection($ligne[0], (int) $ligne['nombre'], $images[0] ?? null, $images);
+            },
             $lignes,
         );
     }
@@ -78,20 +78,45 @@ class CategoryRepository extends ServiceEntityRepository
     }
 
     /**
-     * Nombre de produits par catégorie en une seule requête (listes du back-office).
+     * Collections proposées par la recherche de l'en-tête : catégories dont le nom contient la saisie et ayant au moins
+     * un produit actif, triées par nom, au plus $limite. Saisie en paramètre lié, jokers neutralisés.
      *
-     * @return array<string, int> nombre de produits indexé par identifiant de catégorie (RFC 4122)
+     * @return list<Category>
+     */
+    public function rechercherCollections(string $q, int $limite): array
+    {
+        $q = trim($q);
+        if ('' === $q) {
+            return [];
+        }
+
+        /** @var list<Category> $categories */
+        $categories = $this->getEntityManager()->createQuery(
+            'SELECT c FROM '.Category::class." c WHERE c.name LIKE :q ESCAPE '!' "
+            .'AND EXISTS (SELECT 1 FROM '.Product::class.' p WHERE p.category = c AND p.active = true) ORDER BY c.name ASC',
+        )
+            ->setParameter('q', '%'.ProductRepository::echapperLike($q).'%')
+            ->setMaxResults(max(1, $limite))
+            ->getResult();
+
+        return $categories;
+    }
+
+    /**
+     * Nombre de produits (total et actifs) par catégorie en une seule requête (listes du back-office).
+     *
+     * @return array<string, array{total: int, actifs: int}> décomptes indexés par identifiant de catégorie (RFC 4122)
      */
     public function compterProduitsParCategorie(): array
     {
-        /** @var list<array{id: string, total: int|string}> $lignes */
+        /** @var list<array{id: string, total: int|string, actifs: int|string|null}> $lignes */
         $lignes = $this->getEntityManager()->getConnection()->fetchAllAssociative(
-            'SELECT category_id AS id, COUNT(*) AS total FROM product GROUP BY category_id',
+            'SELECT category_id AS id, COUNT(*) AS total, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS actifs FROM product GROUP BY category_id',
         );
 
         $comptes = [];
         foreach ($lignes as $ligne) {
-            $comptes[Uuid::fromBinary($ligne['id'])->toRfc4122()] = (int) $ligne['total'];
+            $comptes[Uuid::fromBinary($ligne['id'])->toRfc4122()] = ['total' => (int) $ligne['total'], 'actifs' => (int) $ligne['actifs']];
         }
 
         return $comptes;

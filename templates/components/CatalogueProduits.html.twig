@@ -1,0 +1,147 @@
+{# Catalogue à filtres dynamiques (composant Live). Sans JavaScript : formulaire GET classique (« Appliquer » dans noscript) et pagination en liens réels.
+   Le contrôleur Stimulus « depliant » ne gère que le panneau de filtres sur mobile. #}
+{% set resultat = this.resultat %}
+{% set total = this.total %}
+{% set actifs = this.filtresActifs %}
+{% set borneMin = this.bornePrixMin %}
+{% set borneMax = this.bornePrixMax %}
+{% set erreurMin = this.erreurPrixMin %}
+{% set erreurMax = this.erreurPrixMax %}
+<div{{ attributes.defaults({
+    class: 'catalogue-live',
+    'data-sans-attente-navigation': true,
+    'data-controller': 'depliant',
+    'data-action': 'live:connect->depliant#surConnexionLive',
+}) }}>
+    <div class="catalogue-barre">
+        <button type="button" class="bouton bouton-secondaire bouton-filtres" aria-expanded="false" aria-controls="catalogue-filtres"
+                data-depliant-target="bouton" data-action="depliant#basculer">
+            Filtres ({{ actifs|length }})
+        </button>
+        <p class="discret nb-resultats" aria-live="polite" aria-atomic="true">{{ this.libelleNombre }}</p>
+    </div>
+
+    <form class="filtres" id="catalogue-filtres" method="get" action="{{ this.urlBase }}" aria-label="Trier et filtrer le catalogue"
+          data-depliant-target="panneau" data-action="submit->live#$render:prevent">
+        <div class="filtres-champ filtres-champ-recherche">
+            <label for="filtre-q">Rechercher dans le catalogue</label>
+            <input type="search" id="filtre-q" name="q" value="{{ this.q }}" maxlength="{{ constant('App\\Twig\\Components\\CatalogueProduitsComponent::RECHERCHE_LONGUEUR_MAX') }}"
+                   autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-model="debounce(300)|q">
+        </div>
+        <div class="filtres-champ">
+            <label for="filtre-tri">Trier par</label>
+            <select id="filtre-tri" name="tri" data-model="tri">
+                {% for choix in this.choixTri %}
+                    <option value="{{ choix.value }}"{{ this.triActuel == choix ? ' selected' : '' }}>{{ choix.libelle }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <fieldset class="filtres-prix">
+            <legend>Prix (en euros)</legend>
+            <div class="filtres-champ">
+                <label for="filtre-prix-min">Minimum</label>
+                <input type="text" id="filtre-prix-min" name="prixMin" value="{{ this.saisiePrixMin }}" inputmode="decimal" autocomplete="off"
+                       maxlength="10" pattern="[0-9]{1,7}([.,][0-9]{1,2})?"{% if borneMin is not null %} placeholder="{{ borneMin }}"{% endif %}
+                       data-model="debounce(500)|saisiePrixMin"
+                       aria-describedby="filtre-prix-aide{% if erreurMin %} filtre-prix-min-erreur{% endif %}"{% if erreurMin %} aria-invalid="true"{% endif %}>
+            </div>
+            <div class="filtres-champ">
+                <label for="filtre-prix-max">Maximum</label>
+                <input type="text" id="filtre-prix-max" name="prixMax" value="{{ this.saisiePrixMax }}" inputmode="decimal" autocomplete="off"
+                       maxlength="10" pattern="[0-9]{1,7}([.,][0-9]{1,2})?"{% if borneMax is not null %} placeholder="{{ borneMax }}"{% endif %}
+                       data-model="debounce(500)|saisiePrixMax"
+                       aria-describedby="filtre-prix-aide{% if erreurMax %} filtre-prix-max-erreur{% endif %}"{% if erreurMax %} aria-invalid="true"{% endif %}>
+            </div>
+            <p class="discret filtres-aide" id="filtre-prix-aide">
+                {%- if borneMin is not null %}De {{ borneMin }} € à {{ borneMax }} € {{ this.categorie ? 'dans cette collection' : 'dans le catalogue' }}. {% endif -%}
+                Montants en euros, par exemple 25 ou 25,50. Bornes incluses.
+            </p>
+            {# Zones d'erreur toujours présentes (région aria-live) pour ne rien décaler #}
+            <div class="filtres-erreurs" aria-live="polite">
+                {% if erreurMin %}<p class="filtres-erreur" id="filtre-prix-min-erreur">Minimum : {{ erreurMin }}</p>{% endif %}
+                {% if erreurMax %}<p class="filtres-erreur" id="filtre-prix-max-erreur">Maximum : {{ erreurMax }}</p>{% endif %}
+            </div>
+        </fieldset>
+        <label class="filtres-case" for="filtre-stock">
+            <input type="checkbox" id="filtre-stock" name="enStock" value="1" data-model="enStock"{{ this.enStock ? ' checked' : '' }}>
+            En stock seulement
+        </label>
+        <noscript><button type="submit" class="bouton bouton-secondaire">Appliquer</button></noscript>
+        {% if actifs %}
+            <a class="lien-reinitialisation" href="{{ this.urlBase }}" data-action="live#action:prevent" data-live-action-param="reinitialiser">Réinitialiser les filtres</a>
+        {% endif %}
+        {# Mobile seulement : referme le panneau (les critères sont déjà appliqués) #}
+        <button type="button" class="bouton filtres-fermer" data-action="depliant#fermer">
+            Afficher les {{ total }} {{ total > 1 ? 'résultats' : 'résultat' }}
+        </button>
+    </form>
+
+    {% if this.avertissement %}
+        <p class="filtres-avertissement" role="status">{{ this.avertissement }}</p>
+    {% endif %}
+
+    {% if actifs %}
+        <ul class="puces-filtres" aria-label="Filtres actifs">
+            {% for puce in actifs %}
+                <li>
+                    <a class="puce-filtre" href="{{ puce.href }}" data-action="live#action:prevent" data-live-action-param="retirer" data-live-filtre-param="{{ puce.cle }}">
+                        <span>{{ puce.libelle }}</span>
+                        <svg class="icone-puce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                        <span class="sr-only">Retirer ce filtre</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <div class="catalogue-resultats" id="catalogue-resultats" data-depliant-target="cible" data-loading="addClass(chargement)">
+        {% if total > 0 %}
+            <ul class="grille">
+                {% for produit in resultat.produits %}
+                    <li><twig:CarteProduit :produit="produit" :niveauTitre="2" :prioritaire="loop.first" :visible="loop.index <= 3" contexte="liste" /></li>
+                {% endfor %}
+            </ul>
+
+            {% if resultat.nbPages > 1 %}
+                {% set courante = resultat.pageCourante %}
+                <nav class="pagination" aria-label="Pagination">
+                    <span class="pagination-etat">Page {{ courante }} sur {{ resultat.nbPages }}</span>
+                    {% if courante > 1 %}
+                        <a rel="prev" href="{{ this.urlPage(courante - 1) }}" data-action="live#action:prevent depliant#versCible" data-live-action-param="changerPage" data-live-page-param="{{ courante - 1 }}">&larr; Précédente</a>
+                    {% endif %}
+                    <ol class="pagination-pages">
+                        {% for numero in resultat.pagesAffichees %}
+                            {% if numero is null %}
+                                <li class="pagination-ellipse" aria-hidden="true">&hellip;</li>
+                            {% elseif numero == courante %}
+                                <li><span class="pagination-courante" aria-current="page"><span class="sr-only">Page </span>{{ numero }}</span></li>
+                            {% else %}
+                                <li><a href="{{ this.urlPage(numero) }}" aria-label="Page {{ numero }}" data-action="live#action:prevent depliant#versCible" data-live-action-param="changerPage" data-live-page-param="{{ numero }}">{{ numero }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+                    </ol>
+                    {% if courante < resultat.nbPages %}
+                        <a rel="next" href="{{ this.urlPage(courante + 1) }}" data-action="live#action:prevent depliant#versCible" data-live-action-param="changerPage" data-live-page-param="{{ courante + 1 }}">Suivante &rarr;</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% elseif actifs %}
+            <section class="etat-vide" aria-labelledby="titre-sans-resultat">
+                <h2 id="titre-sans-resultat">Aucun résultat</h2>
+                <p>{% if this.q %}Aucune pièce ne correspond à « {{ this.q }} » avec ces critères.{% else %}Aucune pièce ne correspond à ces critères.{% endif %} Pour retrouver des produits :</p>
+                <ul class="etat-vide-conseils">
+                    <li>vérifiez l'orthographe ou essayez des mots plus courts ;</li>
+                    {% if this.estEnStock %}<li>décochez « En stock seulement » pour voir aussi les pièces épuisées ;</li>{% endif %}
+                    {% if this.prixMin or this.prixMax %}<li>élargissez la fourchette de prix{% if borneMin is not null %} (les pièces vont de {{ borneMin }} € à {{ borneMax }} €){% endif %} ;</li>{% endif %}
+                    <li>retirez un filtre actif en utilisant les puces ci-dessus, ou réinitialisez tout.</li>
+                </ul>
+                <p class="etat-vide-actions">
+                    <a class="bouton" href="{{ this.urlBase }}" data-action="live#action:prevent" data-live-action-param="reinitialiser">Réinitialiser les filtres</a>
+                    <a class="bouton bouton-secondaire" href="{{ this.urlCatalogue }}">Voir toutes les collections</a>
+                </p>
+            </section>
+        {% else %}
+            <p>Aucun produit à afficher pour le moment.</p>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,6 @@
+{# Profil calculé à partir des rôles (ne modifie rien) : « Administrateur » si ROLE_ADMIN, sinon « Client » (rôles [] ou ["ROLE_USER"]). #}
+{% if 'ROLE_ADMIN' in field.value %}
+    <span class="badge-role badge-role--administrateur">Administrateur</span>
+{% else %}
+    <span class="badge-role badge-role--client">Client</span>
+{% endif %}

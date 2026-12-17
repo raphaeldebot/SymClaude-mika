@@ -1,5 +1,5 @@
 {# Socle commun des pages d'erreur publiques. AUTONOME : n'étend pas base.html.twig (ni panier, ni session, ni base de données),
-   car une erreur peut survenir justement dans ces couches. Aucun style inline. #}
+   car une erreur peut survenir justement dans ces couches. Liens statiques seulement. Aucun style ni script inline. #}
 <!DOCTYPE html>
 <html lang="fr">
     <head>
@@ -19,9 +19,16 @@
     <body>
         <main id="contenu" class="conteneur page page-erreur">
             <p class="surtitre">{{ nom_boutique }}</p>
+            <p class="code-erreur" aria-hidden="true">{{ status_code|default(500) }}</p>
+            {% include '_illustrations/flute_silencieuse.svg.twig' %}
             <h1>{% block titre %}Une erreur est survenue{% endblock %}</h1>
-            <p>{% block message %}Un incident empêche d'afficher cette page.{% endblock %}</p>
-            <p><a class="bouton" href="/">Retour à l'accueil</a></p>
+            <p class="message-erreur">{% block message %}Un incident empêche d'afficher cette page.{% endblock %}</p>
+            <p class="actions-erreur">
+                {% block actions %}
+                <a class="bouton" href="/">Retour à l'accueil</a>
+                <a class="bouton bouton-secondaire" href="/catalogue">Découvrir le catalogue</a>
+                {% endblock %}
+            </p>
         </main>
     </body>
 </html>

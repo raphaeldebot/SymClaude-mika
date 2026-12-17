@@ -3,30 +3,39 @@
 {% block title %}Banque factice · {{ nom_boutique }}{% endblock %}
 
 {% block body %}
+    {% include '_partiels/etapes_commande.html.twig' with {etape: 3} only %}
     <h1>Banque factice</h1>
-    <p class="flash flash-warning" role="note">Simulation : aucun paiement réel n'est effectué. Ne saisissez jamais de vraies données bancaires.</p>
+    <p class="flash flash-warning" role="note"><strong>Paiement fictif, aucune somme n'est débitée.</strong> Simulation : aucun paiement réel n'est effectué. Ne saisissez jamais de vraies données bancaires.</p>
 
-    <section aria-labelledby="titre-montant">
+    <section aria-labelledby="titre-montant" class="paiement-resume">
         <h2 id="titre-montant">Paiement de la commande du {{ commande.createdAt|date('d/m/Y à H:i') }}</h2>
         <p>Boutique : {{ nom_boutique }}</p>
         <p>Montant à régler : <strong class="prix">{{ commande.totalInCents|prix }}</strong></p>
+        <p class="discret">{{ commande.items|length }} ligne{{ commande.items|length > 1 ? 's' }} de commande ;
+            <a href="{{ path('app_compte_commande', {id: commande.id}) }}">revoir le détail de la commande</a>.</p>
     </section>
 
     <section aria-labelledby="titre-actions">
         <h2 id="titre-actions">Choisissez le résultat à simuler</h2>
         <div class="actions-paiement">
             {% set jeton = csrf_token('paiement_factice') %}
-            <form method="post" action="{{ path('app_paiement_factice_succes', {id: commande.id}) }}">
+            <form method="post" action="{{ path('app_paiement_factice_succes', {id: commande.id}) }}" class="scenario-paiement" data-controller="soumission" data-action="submit->soumission#verrouiller">
                 <input type="hidden" name="_csrf_token" value="{{ jeton }}" data-controller="csrf-protection">
-                <button type="submit" class="bouton">Simuler Succès</button>
+                <h3 id="scenario-succes">Paiement accepté</h3>
+                <p class="discret" id="scenario-succes-aide">La commande passe à « Payée », le stock est mis à jour et un email de confirmation est envoyé.</p>
+                <button type="submit" class="bouton" aria-describedby="scenario-succes-aide" data-soumission-target="bouton">Simuler Succès</button>
             </form>
-            <form method="post" action="{{ path('app_paiement_factice_echec', {id: commande.id}) }}">
+            <form method="post" action="{{ path('app_paiement_factice_echec', {id: commande.id}) }}" class="scenario-paiement" data-controller="soumission" data-action="submit->soumission#verrouiller">
                 <input type="hidden" name="_csrf_token" value="{{ jeton }}" data-controller="csrf-protection">
-                <button type="submit" class="bouton bouton-secondaire">Simuler Échec (fonds insuffisants)</button>
+                <h3 id="scenario-echec">Paiement refusé</h3>
+                <p class="discret" id="scenario-echec-aide">Fonds insuffisants : la commande reste en attente et vous pouvez réessayer.</p>
+                <button type="submit" class="bouton bouton-secondaire" aria-describedby="scenario-echec-aide" data-soumission-target="bouton">Simuler Échec (fonds insuffisants)</button>
             </form>
-            <form method="post" action="{{ path('app_paiement_factice_abandon', {id: commande.id}) }}">
+            <form method="post" action="{{ path('app_paiement_factice_abandon', {id: commande.id}) }}" class="scenario-paiement" data-controller="soumission" data-action="submit->soumission#verrouiller">
                 <input type="hidden" name="_csrf_token" value="{{ jeton }}" data-controller="csrf-protection">
-                <button type="submit" class="bouton bouton-secondaire">Simuler Abandon</button>
+                <h3 id="scenario-abandon">Paiement abandonné</h3>
+                <p class="discret" id="scenario-abandon-aide">La commande est annulée ; aucun stock n'est décompté.</p>
+                <button type="submit" class="bouton bouton-secondaire" aria-describedby="scenario-abandon-aide" data-soumission-target="bouton">Simuler Abandon</button>
             </form>
         </div>
     </section>

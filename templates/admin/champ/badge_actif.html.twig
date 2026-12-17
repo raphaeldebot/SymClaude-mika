@@ -1,0 +1,6 @@
+{# Badge actif/désactivé d'un produit (la bascule se fait par une action confirmée, jamais par un interrupteur). #}
+{% if field.value %}
+    <span class="badge-activite badge-activite--actif">Actif</span>
+{% else %}
+    <span class="badge-activite badge-activite--inactif">Désactivé<span class="sr-seulement"> : non visible sur la boutique</span></span>
+{% endif %}

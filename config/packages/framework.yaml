@@ -27,6 +27,11 @@ framework:
             policy: 'sliding_window'
             limit: 60
             interval: '1 minute'
+        # Suggestions de la recherche de l'en-tête (composant Live, une requête par pause de frappe)
+        suggestions:
+            policy: 'sliding_window'
+            limit: 120
+            interval: '1 minute'
 
 when@test:
     framework:

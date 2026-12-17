@@ -3,6 +3,7 @@
 {% block title %}Panier · {{ nom_boutique }}{% endblock %}
 
 {% block body %}
+    {% include '_partiels/etapes_commande.html.twig' with {etape: 1} only %}
     <h1>Mon panier</h1>
     <twig:CartLive />
 {% endblock %}

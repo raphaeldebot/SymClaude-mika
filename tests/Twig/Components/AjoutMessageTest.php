@@ -57,7 +57,7 @@ final class AjoutMessageTest extends WebTestCase
         self::assertCount(1, $apres->filter('.ajout-message[aria-live="polite"]'), 'La zone existait déjà : elle ne doit pas être dupliquée.');
         self::assertSame(1, $apres->filter('.ajout-message > p.flash-success')->count(), 'Le message vit dans la zone existante.');
         self::assertSame(
-            $avant->filter('.ajout-panier *')->count() + 1,
+            $avant->filter('.ajout-panier *')->count() + 2,
             $apres->filter('.ajout-panier *')->count(),
             'Seul le paragraphe du message s\'ajoute, dans la zone.',
         );

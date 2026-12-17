@@ -23,7 +23,7 @@ final class ProductRepositoryRechercheTest extends KernelTestCase
      */
     private function chercher(?string $recherche, bool $enStock = false): array
     {
-        $page = self::getContainer()->get(ProductRepository::class)->paginerActifs(1, 50, null, \App\Enum\TriCatalogue::Nom, $enStock, $recherche);
+        $page = self::getContainer()->get(ProductRepository::class)->paginerActifs(new \App\Dto\CritereCatalogue(q: $recherche, tri: \App\Enum\TriCatalogue::Nom, enStock: $enStock), 50);
         $noms = [];
         foreach ($page as $produit) {
             $noms[] = $produit->getName();

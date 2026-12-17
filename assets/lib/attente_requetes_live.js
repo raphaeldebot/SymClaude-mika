@@ -13,6 +13,10 @@ const requetesEnCours = new Set();
 
 document.addEventListener('live:connect', (event) => {
     event.detail.component.on('loading.state:started', (element, requete) => {
+        // Les suggestions de recherche ne créent pas de session : elles ne retiennent jamais une navigation
+        if (element.hasAttribute('data-sans-attente-navigation')) {
+            return;
+        }
         const suivi = requete.promise.catch(() => {}).finally(() => requetesEnCours.delete(suivi));
         requetesEnCours.add(suivi);
     });

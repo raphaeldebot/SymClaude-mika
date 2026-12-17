@@ -104,6 +104,7 @@ Paires spécifiques :
 | discret sur bouton désactivé `#2A322B` | 5,80 | AA (non exigé pour un contrôle inactif) |
 | ivoire sur jade (sélection de texte) | 9,37 | AA |
 | ivoire sur bois | 5,44 | autorisé, mais non utilisé (pas d'aplat bois porteur de texte) |
+| ivoire / or clair / or sur le voile des cartes de collection (fond `#141813` à 90 % sur une image blanche, soit `#2B2F2B`, pire cas) | 10,9 / 7,9 / 6,1 | AA |
 
 Éléments non textuels (seuil 3:1, critère 1.4.11) :
 

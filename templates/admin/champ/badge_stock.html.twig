@@ -1,0 +1,14 @@
+{#
+    Badge du niveau de stock d'un produit. Le sens ne repose jamais sur la seule couleur : le libellé est affiché.
+    Rupture (0) : alerte ; stock faible (1 au seuil) : avertissement ; sinon : succès.
+    Le seuil vient de TableauDeBordService::SEUIL_STOCK_FAIBLE (option personnalisée « seuil » du champ).
+#}
+{% set stock = field.value|default(0) %}
+{% set seuil = field.customOptions.get('seuil') %}
+{% if stock <= 0 %}
+    <span class="badge-stock badge-stock--rupture">Rupture</span>
+{% elseif stock <= seuil %}
+    <span class="badge-stock badge-stock--faible">Stock faible : {{ stock }}</span>
+{% else %}
+    <span class="badge-stock badge-stock--ok">En stock : {{ stock }}</span>
+{% endif %}

@@ -25,7 +25,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
-use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
@@ -176,24 +175,33 @@ final class OrderCrudController extends AbstractCrudController
         return $filters
             ->add(ChoiceFilter::new('status', 'Statut')->setChoices(OrderStatus::cases()))
             ->add(DateTimeFilter::new('createdAt', 'Date de commande'))
-            ->add(TextFilter::new('paymentReference', 'Référence de paiement'));
+            ->add(TextFilter::new('paymentReference', 'Référence de paiement'))
+            ->add(TextFilter::new('customerEmail', 'E-mail de la commande'));
     }
 
     public function configureFields(string $pageName): iterable
     {
         yield IdField::new('id', 'Identifiant')->onlyOnDetail();
 
+        // Référence courte lisible (fin de l'UUIDv7, la partie variable) ; l'identifiant complet est sur la fiche.
+        yield TextField::new('id', 'Référence')
+            ->formatValue(static fn (mixed $valeur, Order $commande): string => 'CMD-'.strtoupper(substr(str_replace('-', '', $commande->getId()->toRfc4122()), -8)))
+            ->onlyOnIndex();
+
         yield DateTimeField::new('createdAt', 'Commandée le');
 
-        // Affichage seul : jamais de champ de formulaire pour le statut.
-        yield ChoiceField::new('status', 'Statut')
-            ->renderAsBadges();
+        // Affichage seul : jamais de champ de formulaire pour le statut (badge sémantique avec libellé).
+        yield Field::new('status', 'Statut')
+            ->setTemplatePath('admin/champ/statut_commande.html.twig');
 
-        // Lien vers la fiche du client (gabarit dédié).
-        yield Field::new('user', 'Client')
+        // Compte actuel : peut évoluer ; à ne pas confondre avec les copies archivées sur la commande.
+        yield Field::new('user', 'Compte client (actuel)')
             ->setTemplatePath('admin/champ/client.html.twig');
 
-        yield TextField::new('customerEmail', 'Email de commande');
+        // Copie figée à la commande, jamais modifiable.
+        yield TextField::new('customerEmail', 'E-mail saisi à la commande (archive)')
+            ->setHelp('Copie figée au moment de la commande ; ne suit pas les changements du compte.')
+            ->onlyOnDetail();
 
         yield MoneyField::new('totalInCents', 'Total TTC')
             ->setCurrency('EUR')
@@ -213,6 +221,35 @@ final class OrderCrudController extends AbstractCrudController
             ->setTemplatePath('admin/champ/lignes_commande.html.twig')
             ->onlyOnDetail();
 
-        yield DateTimeField::new('updatedAt', 'Mise à jour')->onlyOnDetail();
+        yield DateTimeField::new('updatedAt', 'Dernière mise à jour')->onlyOnDetail();
+
+        // Actions métier réellement permises par le workflow dans l'état courant (aucune si le statut est final).
+        yield Field::new('actionsPossibles', 'Actions possibles')
+            ->setVirtual(true)
+            ->setTemplatePath('admin/champ/actions_commande.html.twig')
+            ->formatValue(fn (mixed $valeur, Order $commande): array => $this->actionsPossibles($commande))
+            ->onlyOnDetail();
+    }
+
+    /** @return list<array{titre: string, url: string}> */
+    private function actionsPossibles(Order $commande): array
+    {
+        $actions = [];
+        foreach (self::LIBELLES_TRANSITIONS as $transition => $libelles) {
+            if ($this->commandeAdminService->peutAppliquer($commande, $transition)) {
+                $actions[] = [
+                    'titre' => $libelles['titre'],
+                    'url' => $this->generateUrl('admin_order_transition', ['id' => $commande->getId()->toRfc4122(), 'transition' => $transition]),
+                ];
+            }
+        }
+        if (OrderStatus::PendingPayment === $commande->getStatus()) {
+            $actions[] = [
+                'titre' => 'Marquer comme payée',
+                'url' => $this->generateUrl('admin_order_paiement_manuel', ['id' => $commande->getId()->toRfc4122()]),
+            ];
+        }
+
+        return $actions;
     }
 }

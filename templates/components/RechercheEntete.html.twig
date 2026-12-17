@@ -1,0 +1,80 @@
+{# Recherche prédictive de l'en-tête (motif WAI-ARIA « combobox with listbox popup »). Doit être rendue dans le formulaire GET .recherche (contrôleur Stimulus « recherche »). #}
+{% set suggestions = this.suggestions %}
+{% set limite = this.limiteAtteinte %}
+{% set terme = this.terme %}
+{% set affiche = limite or suggestions is not null %}
+<div{{ attributes.defaults({class: 'recherche-live', 'data-loading': 'addClass(chargement)', 'data-sans-attente-navigation': true}) }}>
+    <div class="recherche-champ">
+        <label class="sr-only" for="recherche-entete">Rechercher une flûte</label>
+        <input type="search" id="recherche-entete" name="q" value="{{ q }}" maxlength="80"
+               placeholder="Rechercher une flûte" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+               role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+               aria-expanded="{{ affiche ? 'true' : 'false' }}" aria-controls="recherche-suggestions"
+               data-model="debounce(300)|q"
+               data-recherche-target="champ"
+               data-action="input->recherche#saisie keydown->recherche#touche focus->recherche#ouvrir">
+        <button type="button" class="recherche-efface" hidden data-recherche-target="efface" data-action="recherche#effacer">
+            <svg class="icone-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <span class="sr-only">Effacer la recherche</span>
+        </button>
+        <span class="recherche-attente" aria-hidden="true"></span>
+    </div>
+
+    <div class="recherche-popup" data-recherche-target="popup" data-requete="{{ terme }}"{% if not affiche %} hidden{% endif %}>
+        {% if limite %}
+            <p class="recherche-message">Trop de recherches, patientez quelques secondes.</p>
+        {% elseif suggestions is not null and suggestions.estVide %}
+            <p class="recherche-message">Aucune pièce ne correspond à « {{ terme }} ». <a href="{{ path('app_catalogue') }}">Parcourir tout le catalogue</a></p>
+        {% endif %}
+
+        <div id="recherche-suggestions" role="listbox" aria-label="Suggestions de recherche" data-recherche-target="liste">
+            {% if suggestions is not null %}
+                {% if suggestions.produits is not empty %}
+                    <div role="group" aria-labelledby="recherche-groupe-produits">
+                        <p class="recherche-groupe" id="recherche-groupe-produits" role="presentation">Flûtes</p>
+                        {% for produit in suggestions.produits %}
+                            <a class="recherche-option" role="option" id="recherche-option-p-{{ produit.id }}" aria-selected="false" tabindex="-1"
+                               href="{{ path('app_produit', {id: produit.id}) }}">
+                                {% set image = vich_uploader_asset(produit, 'imageFile') %}
+                                {% if image %}
+                                    <img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="48" height="48" decoding="async">
+                                {% else %}
+                                    <span class="recherche-sans-image" aria-hidden="true"></span>
+                                {% endif %}
+                                <span class="recherche-texte">
+                                    <span class="recherche-nom">{{ produit.name }}</span>
+                                    <span class="recherche-detail">{{ produit.category.name }} · <span class="recherche-prix">{{ produit.priceInCents|prix }}</span></span>
+                                    <span class="recherche-dispo{{ produit.stock > 0 ? '' : ' recherche-rupture' }}">{{ produit.stock > 0 ? 'En stock' : 'Rupture de stock' }}</span>
+                                </span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% if suggestions.collections is not empty %}
+                    <div role="group" aria-labelledby="recherche-groupe-collections">
+                        <p class="recherche-groupe" id="recherche-groupe-collections" role="presentation">Collections</p>
+                        {% for collection in suggestions.collections %}
+                            <a class="recherche-option recherche-option-collection" role="option" id="recherche-option-c-{{ collection.slug }}" aria-selected="false" tabindex="-1"
+                               href="{{ path('app_catalogue_categorie', {slug: collection.slug}) }}">
+                                <span class="recherche-nom">{{ collection.name }}</span>
+                                <span class="recherche-detail">Voir la collection</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        {% if suggestions is not null and not suggestions.estVide %}
+            <button type="submit" class="recherche-tout">Voir tous les résultats</button>
+        {% endif %}
+    </div>
+
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {%- if limite -%}
+            Trop de recherches, patientez quelques secondes.
+        {%- elseif suggestions is not null -%}
+            {%- if suggestions.estVide -%}Aucune pièce ne correspond à « {{ terme }} ».{%- else -%}{{ suggestions.nombre }} suggestion{{ suggestions.nombre > 1 ? 's' : '' }} disponible{{ suggestions.nombre > 1 ? 's' : '' }}.{%- endif -%}
+        {%- endif -%}
+    </p>
+</div>

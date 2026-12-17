@@ -3,8 +3,9 @@
     {% if produit is null %}
         <p class="rupture">Produit indisponible.</p>
     {% elseif this.quantiteMax < 1 %}
-        <button type="button" class="bouton" disabled>Indisponible</button>
+        {# La mention précède le bouton (cartes et fiche), comme « En stock ». #}
         <p class="rupture">Rupture de stock</p>
+        <button type="button" class="bouton" disabled>Indisponible</button>
     {% else %}
         {% if not compact %}
             <label class="quantite">
@@ -13,6 +14,8 @@
             </label>
         {% endif %}
         <button type="button" class="bouton" data-action="live#action" data-live-action-param="ajouter" data-loading="addClass(chargement)">
+            {# Retour immédiat : coche qui s'efface après 2 s ; l'id change à chaque action pour rejouer l'animation (aucun JavaScript). #}
+            {% if succes and message %}<span class="ajout-reussi" id="{{ attributes.all.id|default('ajout-' ~ this.produitId) }}-coche-{{ rang }}" aria-hidden="true">&#10003;</span>{% endif %}
             Ajouter au panier
         </button>
     {% endif %}

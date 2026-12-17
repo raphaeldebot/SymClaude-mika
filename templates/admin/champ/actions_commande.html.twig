@@ -1,0 +1,11 @@
+{# Actions possibles sur la commande : uniquement les transitions que le workflow autorise dans l'état courant. #}
+{% set actions = field.formattedValue %}
+{% if actions|length == 0 %}
+    <p class="actions-commande actions-commande--vide">Aucune action possible dans cet état.</p>
+{% else %}
+    <ul class="actions-commande">
+        {% for action in actions %}
+            <li><a class="btn btn-secondary" href="{{ action.url }}">{{ action.titre }}</a></li>
+        {% endfor %}
+    </ul>
+{% endif %}

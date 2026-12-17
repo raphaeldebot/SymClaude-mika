@@ -3,7 +3,7 @@
 {% block title %}Mes commandes · {{ nom_boutique }}{% endblock %}
 
 {% block body %}
-    <p class="fil-ariane"><a href="{{ path('app_compte') }}">Mon compte</a> &rsaquo; Mes commandes</p>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane"><ol><li><a href="{{ path('app_compte') }}">Mon compte</a></li><li><span aria-current="page">Mes commandes</span></li></ol></nav>
     <h1>Mes commandes</h1>
 
     {% if commandes|length > 0 %}

@@ -69,9 +69,9 @@
     {% if suggestions|default([]) is not empty %}
         <section class="suggestions" aria-labelledby="titre-suggestions">
             <h2 id="titre-suggestions">Dans la même collection</h2>
-            <ul class="grille grille-nouveautes">
+            <ul class="grille grille-quatre">
                 {% for suggestion in suggestions %}
-                    <li>{{ include('catalogue/_carte_produit.html.twig', {produit: suggestion, niveau_titre: 3, prioritaire: false, contexte: 'suggestion'}) }}</li>
+                    <li><twig:CarteProduit :produit="suggestion" :niveauTitre="3" contexte="suggestion" grille="quatre" /></li>
                 {% endfor %}
             </ul>
         </section>

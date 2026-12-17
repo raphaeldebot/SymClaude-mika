@@ -44,7 +44,8 @@ final class RechercheCatalogueTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Ocarina brume', 'Ocarina lune', 'Ocarina soleil'], $this->noms($crawler));
         self::assertCount(1, $crawler->filter('h1'));
-        self::assertSelectorTextContains('h1', 'Résultats pour « ocarina »');
+        self::assertSelectorTextContains('h1', 'Recherche dans le catalogue');
+        self::assertSelectorTextNotContains('h1', 'ocarina');
         self::assertSelectorTextContains('.nb-resultats', '3 résultats pour « ocarina »');
         self::assertSelectorTextContains('title', 'Recherche : ocarina');
     }
@@ -71,7 +72,8 @@ final class RechercheCatalogueTest extends WebTestCase
 
         self::assertSame(['Ocarina soleil', 'Ocarina lune'], $this->noms($crawler));
         self::assertCount(1, $crawler->filter('h1'));
-        self::assertSelectorTextContains('h1', 'Ocarina');
+        self::assertSelectorTextContains('h1', 'Recherche dans le catalogue');
+        self::assertSelectorTextContains('.bandeau-collection', 'Ocarina');
     }
 
     public function testLeFormulaireDeFiltresConserveLaRecherche(): void
@@ -81,11 +83,11 @@ final class RechercheCatalogueTest extends WebTestCase
 
         $crawler = $client->request('GET', '/catalogue?q=ocarina');
 
-        self::assertSame('ocarina', $crawler->filter('form.filtres input[type="hidden"][name="q"]')->attr('value'));
+        self::assertSame('ocarina', $crawler->filter('form.filtres input[type="search"][name="q"]')->attr('value'));
         self::assertSame('ocarina', $crawler->filter('header form.recherche input[name="q"]')->attr('value'));
 
         $crawler = $client->request('GET', '/catalogue');
-        self::assertCount(0, $crawler->filter('form.filtres input[name="q"]'));
+        self::assertSame('', (string) $crawler->filter('form.filtres input[name="q"]')->attr('value'), 'Champ de recherche du catalogue présent mais vide.');
         self::assertCount(0, $crawler->filter('.lien-reinitialisation'), 'Pas de lien de réinitialisation sans filtre actif.');
     }
 
@@ -175,7 +177,7 @@ final class RechercheCatalogueTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(4, $this->noms($crawler));
-        self::assertSelectorTextContains('h1', 'Catalogue');
+        self::assertSelectorTextContains('h1', 'Toutes nos pièces');
     }
 
     public function testPaginationConserveLaRechercheEtAfficheLesNumeros(): void

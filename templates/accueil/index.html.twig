@@ -6,27 +6,28 @@
 {% block cadre %}
     <section class="heros" aria-labelledby="titre-heros">
         <div class="heros-decor" aria-hidden="true">
-            <div class="heros-lune">{{ include('_ornements/lune.svg.twig') }}</div>
             <div class="heros-branche">{{ include('_ornements/branche.svg.twig') }}</div>
             {{ include('_ornements/coins.svg.twig') }}
         </div>
         <div class="conteneur heros-contenu">
-            <p class="surtitre heros-surtitre">{{ signature_boutique }}</p>
-            <h1 id="titre-heros">Chaque souffle raconte une histoire</h1>
-            <p class="heros-intro">Des flûtes choisies pour les passionnés de musique et les collectionneurs.</p>
-            <div class="heros-actions">
-                {% if collections is not empty %}
-                    <a class="bouton" href="#collections">Découvrir les collections</a>
-                {% endif %}
-                <a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Voir tout le catalogue</a>
+            <div class="heros-texte">
+                <p class="surtitre heros-surtitre">{{ signature_boutique }}</p>
+                <h1 id="titre-heros">Chaque souffle raconte une histoire</h1>
+                <p class="heros-intro">Des flûtes choisies pour les passionnés de musique et les collectionneurs.</p>
+                <div class="heros-actions">
+                    <a class="bouton" href="{{ path('app_catalogue') }}">Découvrir le catalogue</a>
+                    {% if collections is not empty %}
+                        <a class="bouton bouton-secondaire" href="#collections">Voir les collections</a>
+                    {% endif %}
+                </div>
             </div>
+            <div class="heros-visuel" aria-hidden="true">{{ include('_ornements/instruments.svg.twig') }}</div>
         </div>
     </section>
 
     {% if collections is not empty %}
-        <section class="section conteneur" id="collections" aria-labelledby="titre-collections">
+        <section class="section section-accueil conteneur" id="collections" aria-labelledby="titre-collections">
             <h2 id="titre-collections">Les collections</h2>
-            <div class="titre-ornement">{{ include('_ornements/volute.svg.twig') }}</div>
             <div class="grille-collections">
                 {% for collection in collections %}
                     <article class="carte-collection">
@@ -34,22 +35,25 @@
                             <span class="carte-media">
                                 {% if collection.image %}
                                     {% set vignette = collection.image|miniature_produit('product_thumb') %}
-                                    {# .grille-collections : 1 colonne, puis 2 colonnes dès 40 rem (conteneur 72 rem, gouttière 1,5 rem). #}
+                                    {# .grille-collections : 1 colonne, puis 2 colonnes dès 40 rem (conteneur 72 rem, gouttière 1,5 rem). La médium (600 px) sert dès la seconde colonne. #}
                                     <img src="{{ vignette }}"
                                          srcset="{{ vignette }} 300w, {{ collection.image|miniature_produit('product_medium') }} 600w"
                                          sizes="(min-width: 72rem) 33rem, (min-width: 40rem) calc((100vw - 5rem) / 2), calc(100vw - 2rem)"
                                          alt="" width="300" height="300" loading="lazy" decoding="async">
                                 {% else %}
-                                    <span class="sans-image">Pas d'image</span>
+                                    <span class="sans-image carte-collection-repli">{{ include('_ornements/instruments.svg.twig') }}</span>
                                 {% endif %}
                             </span>
-                            <span class="carte-corps">
-                                <h3 class="carte-titre">{{ collection.categorie.name }}</h3>
+                            <span class="carte-collection-voile">
+                                <span class="carte-collection-surtitre">Collection</span>
+                                <h3 class="carte-collection-titre">{{ collection.categorie.name }}</h3>
                                 {% if collection.categorie.description %}
                                     <span class="carte-collection-description">{{ collection.categorie.description }}</span>
                                 {% endif %}
-                                <span class="discret">{{ collection.nombreProduits }} pièce{{ collection.nombreProduits > 1 ? 's' : '' }}</span>
-                                <span class="carte-collection-action">Explorer la collection<span class="sr-only"> {{ collection.categorie.name }}</span> &rarr;</span>
+                                <span class="carte-collection-pied">
+                                    <span class="carte-collection-nombre">{{ collection.nombreProduits }} pièce{{ collection.nombreProduits > 1 ? 's' : '' }}</span>
+                                    <span class="carte-collection-action">Explorer la collection<span class="sr-only"> {{ collection.categorie.name }}</span> &rarr;</span>
+                                </span>
                             </span>
                         </a>
                     </article>
@@ -59,34 +63,44 @@
     {% endif %}
 
     {% if nouveautes is not empty %}
-        <section class="section conteneur" aria-labelledby="titre-nouveautes">
+        <section class="section section-accueil conteneur" aria-labelledby="titre-nouveautes">
             <h2 id="titre-nouveautes">Nouveautés</h2>
-            <ul class="grille grille-nouveautes">
+            {# Quatre cartes : 1, 2 puis 4 colonnes (jamais 3 + 1). Voir NOUVEAUTES_ACCUEIL dans CatalogueController. #}
+            <ul class="grille grille-quatre">
                 {% for produit in nouveautes %}
-                    <li>{{ include('catalogue/_carte_produit.html.twig', {produit: produit, niveau_titre: 3, prioritaire: false, contexte: 'accueil'}) }}</li>
+                    <li><twig:CarteProduit :produit="produit" :niveauTitre="3" contexte="accueil" grille="quatre" /></li>
                 {% endfor %}
             </ul>
             <p class="section-suite"><a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Voir tout le catalogue</a></p>
         </section>
     {% endif %}
 
-    <section class="section conteneur" aria-labelledby="titre-art">
-        <h2 id="titre-art">{{ signature_boutique }}</h2>
-        <div class="titre-ornement">{{ include('_ornements/filet.svg.twig') }}</div>
-        <div class="engagements">
-            <article>
-                <h3>Choisies une à une</h3>
-                <p>Chaque flûte du catalogue est sélectionnée pour sa justesse, son timbre et le soin de sa fabrication.</p>
-            </article>
-            <article>
-                <h3>Bois, terre et céramique</h3>
-                <p>Des matières naturelles travaillées à la main, qui donnent à chaque instrument sa voix et son caractère.</p>
-            </article>
-            <article>
-                <h3>Écoutez avant de choisir</h3>
-                <p>Sur chaque fiche, un instrument jouable permet d'essayer quelques notes avant de commander.</p>
-            </article>
+    <section class="section section-accueil conteneur" aria-labelledby="titre-art">
+        <div class="art">
+            <div class="art-texte">
+                <h2 id="titre-art">{{ signature_boutique }}</h2>
+                <div class="titre-ornement">{{ include('_ornements/filet.svg.twig') }}</div>
+                <p class="art-intro">{{ nom_boutique }} rassemble des flûtes pour les passionnés de musique et les collectionneurs. Chaque fiche présente l'instrument, son prix en euros et son stock actuel.</p>
+                <div class="engagements">
+                    <article>
+                        <h3>Des collections lisibles</h3>
+                        <p>Parcourez le catalogue par collection, triez-le et filtrez-le par prix ou par disponibilité.</p>
+                    </article>
+                    <article>
+                        <h3>Des fiches claires</h3>
+                        <p>Description, prix et disponibilité sont indiqués sur chaque fiche. La livraison se fait en Belgique.</p>
+                    </article>
+                </div>
+            </div>
+            {% if nouveautes is not empty %}
+                <aside class="art-instrument" aria-labelledby="titre-art-instrument">
+                    <h3 id="titre-art-instrument">Faites sonner une flûte</h3>
+                    <p>Sur chaque fiche, un instrument à huit trous se joue au clavier, à la souris ou au doigt, et une courte mélodie peut être écoutée avant de choisir.</p>
+                    <p><a class="bouton" href="{{ path('app_produit', {id: nouveautes|first.id}) ~ '#instrument-titre' }}">Essayer l'instrument<span class="sr-only"> sur la fiche {{ nouveautes|first.name }}</span></a></p>
+                    <p class="discret">Il s'agit d'une simulation sonore : elle ne reproduit pas le timbre acoustique réel de la flûte.</p>
+                </aside>
+            {% endif %}
         </div>
-        <p class="discret">Textes de présentation fictifs : {{ nom_boutique }} est une boutique de démonstration.</p>
+        <p class="discret art-demo">Projet e-commerce de démonstration : les textes de présentation sont fictifs et aucun achat n'est réel.</p>
     </section>
 {% endblock %}

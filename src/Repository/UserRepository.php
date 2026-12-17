@@ -21,6 +21,15 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         parent::__construct($registry, User::class);
     }
 
+    /** Nombre de clients : comptes dont les rôles stockés ne contiennent pas ROLE_ADMIN. */
+    public function compterClients(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM `user` WHERE roles NOT LIKE :administrateur',
+            ['administrateur' => '%"ROLE_ADMIN"%'],
+        );
+    }
+
     /** Met à jour le hash du mot de passe quand l'algorithme évolue. */
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {

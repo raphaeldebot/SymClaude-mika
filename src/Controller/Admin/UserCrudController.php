@@ -13,10 +13,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Filter\TextFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\Field;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -40,6 +44,7 @@ final class UserCrudController extends AbstractCrudController
         private readonly LoggerInterface $logger,
         private readonly Security $security,
         private readonly OrderRepository $commandes,
+        private readonly AdminUrlGeneratorInterface $adminUrlGenerator,
     ) {
     }
 
@@ -57,11 +62,23 @@ final class UserCrudController extends AbstractCrudController
             ->setSearchFields(['email', 'firstName', 'lastName']);
     }
 
+    /** Filtre texte sur les rôles : le tableau de bord l'utilise pour lister les clients (rôles sans ROLE_ADMIN). */
+    public function configureFilters(Filters $filters): Filters
+    {
+        return $filters->add(TextFilter::new('roles', 'Rôles'));
+    }
+
     public function configureActions(Actions $actions): Actions
     {
+        // Liste des commandes du client : liste « Commandes » filtrée sur l'e-mail (non modifiable, donc stable).
+        $commandes = Action::new('commandes', 'Voir ses commandes', 'fa fa-receipt')
+            ->linkToUrl(fn (User $utilisateur): string => $this->urlCommandesDe($utilisateur));
+
         // Pas de création, ni de suppression (Order.user est en RESTRICT) : ADR 0005, décision 12.
         return $actions
-            ->disable(Action::NEW, Action::DELETE, Action::BATCH_DELETE);
+            ->disable(Action::NEW, Action::DELETE, Action::BATCH_DELETE)
+            ->add(Crud::PAGE_INDEX, $commandes)
+            ->add(Crud::PAGE_DETAIL, $commandes);
     }
 
     /**
@@ -106,19 +123,34 @@ final class UserCrudController extends AbstractCrudController
         yield TextField::new('firstName', 'Prénom');
         yield TextField::new('lastName', 'Nom');
 
+        // Liste et fiche : badge texte « Client » / « Administrateur » (calculé, ne modifie pas les rôles).
+        yield Field::new('roles', 'Profil')
+            ->setTemplatePath('admin/champ/role_utilisateur.html.twig')
+            ->hideOnForm();
+
         // ROLE_USER est implicite (jamais stocké) : seul le rôle administrateur est proposé.
         yield ChoiceField::new('roles', 'Rôles')
             ->allowMultipleChoices()
             ->setChoices(['Administrateur' => self::ROLE_ADMINISTRATEUR])
             ->setRequired(false)
             ->setDisabled($estSoi)
-            ->renderAsBadges();
+            ->onlyOnForms();
 
         yield IntegerField::new('orders', 'Commandes')
             ->formatValue(fn (mixed $valeur, User $utilisateur): int => $this->nombreDeCommandes($utilisateur))
-            ->onlyOnIndex();
+            ->hideOnForm();
 
         yield DateTimeField::new('createdAt', 'Inscrit le')->hideOnForm();
+    }
+
+    private function urlCommandesDe(User $utilisateur): string
+    {
+        return $this->adminUrlGenerator
+            ->unsetAll()
+            ->setController(OrderCrudController::class)
+            ->setAction(Action::INDEX)
+            ->set('filters', ['customerEmail' => ['comparison' => '=', 'value' => $utilisateur->getEmail()]])
+            ->generateUrl();
     }
 
     /** Un seul GROUP BY pour toute la liste (au lieu d'une requête par ligne). */

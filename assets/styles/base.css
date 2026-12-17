@@ -260,6 +260,28 @@ main:focus { outline: none; }
 }
 .form-deconnexion { margin: 0; }
 
+/* Menu utilisateur : liste à plat (sans JavaScript et sur mobile), fenêtre déroulante sur le bureau */
+.menu-compte-liste {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--espace-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.navigation .bouton-compte { display: none; }
+.navigation a small { margin-left: var(--espace-2); font-size: var(--texte-xs); color: var(--couleur-discret); font-weight: 400; }
+.navigation .bouton-compte,
+.navigation-compte .menu-compte-liste a,
+.navigation-compte .menu-compte-liste button {
+    transition: color var(--duree-rapide), background-color var(--duree-rapide);
+}
+.navigation-compte .menu-compte-liste a:hover,
+.navigation-compte .menu-compte-liste button:hover { color: var(--couleur-or-clair); }
+.icone-chevron { width: 1rem; height: 1rem; flex: none; transition: transform var(--duree-rapide); }
+.bouton-compte[aria-expanded="true"] .icone-chevron { transform: rotate(180deg); }
+
 /* Bouton « Menu » (mobile) et bouton son */
 .bouton-menu,
 .bouton-son {
@@ -282,6 +304,8 @@ main:focus { outline: none; }
 }
 .bouton-menu:hover, .bouton-son:hover { color: var(--couleur-or-clair); border-color: var(--couleur-or); }
 .bouton-son { padding: 0; width: 44px; }
+/* Texte « Son coupé / activé » : visible sur le bureau, réservé aux lecteurs d'écran sur mobile (nom accessible conservé) */
+.bouton-son-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bouton-son[aria-pressed="true"] { color: var(--couleur-or); border-color: var(--couleur-or); background: var(--couleur-surface-2); }
 .bouton-son svg, .bouton-menu svg { width: 1.25rem; height: 1.25rem; flex: none; }
 .bouton-son .icone-son-actif { display: none; }
@@ -304,6 +328,11 @@ main:focus { outline: none; }
         padding: var(--espace-3) var(--marge-laterale) var(--espace-4);
         background: var(--couleur-surface-2);
         border-bottom: 1px solid var(--couleur-bordure);
+        /* Panneau plus haut que l'écran (zoom 200 à 400 %, paysage) : il défile au lieu de rester inaccessible sous l'en-tête collant */
+        max-height: calc(100vh - var(--hauteur-entete));
+        max-height: calc(100dvh - var(--hauteur-entete));
+        overflow-y: auto;
+        overscroll-behavior: contain;
         visibility: hidden;
         opacity: 0;
         transform: translateY(-8px);
@@ -325,9 +354,24 @@ main:focus { outline: none; }
     .entete[data-menu-pret] .navigation a[aria-current="page"]::after { display: none; }
     .entete[data-menu-pret] .navigation a[aria-current="page"] { color: var(--couleur-or); font-weight: 600; }
     .entete[data-menu-pret] .navigation .form-deconnexion { display: block; }
-    .entete[data-menu-pret] .salutation { border-bottom: 1px solid var(--couleur-bordure); }
+    .entete[data-menu-pret] .menu-compte-liste { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; width: 100%; }
+    .entete[data-menu-pret] .navigation .menu-compte-liste a small { margin-left: var(--espace-2); }
     /* Libellé du panier réservé aux lecteurs d'écran sur petit écran (l'icône et le compteur restent visibles) */
     .compteur-panier .libelle-nav { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/*
+ * Très petits écrans (360 à 447 px) : la marque, le bouton « Menu », le panier et le bouton son doivent tenir sur
+ * une ligne sans rogner le panier (le corps masque tout débordement horizontal). Le bouton « Menu » se réduit à son
+ * icône ; son libellé reste le nom accessible. Les cibles gardent 44 px.
+ */
+@media (max-width: 27.999rem) {
+    .entete-barre { column-gap: var(--espace-2); }
+    .marque { gap: var(--espace-2); }
+    .marque-nom { font-size: 1.375rem; }
+    .bouton-menu { padding: 0; }
+    .bouton-menu > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .entete-actions { gap: var(--espace-1); }
 }
 
 @media (min-width: 48rem) {
@@ -347,43 +391,110 @@ main:focus { outline: none; }
     .navigation-compte { justify-content: flex-end; gap: 0 var(--espace-4); }
     .bouton-menu { display: none !important; }
     .marque-signature { display: block; }
+
+    .bouton-son { width: auto; padding: 0 var(--espace-3); }
+    .bouton-son-texte { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: nowrap; }
+
+    /* Menu utilisateur déroulant (seulement si le contrôleur est connecté) */
+    .navigation-compte { position: relative; }
+    .navigation-compte[data-menu-compte-pret] .bouton-compte {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--espace-2);
+        min-height: 44px;
+        padding: 0 var(--espace-2);
+    }
+    .navigation-compte[data-menu-compte-pret] .bouton-compte:hover { color: var(--couleur-or-clair); }
+    .navigation-compte[data-menu-compte-pret] .menu-compte-liste {
+        position: absolute;
+        right: 0;
+        top: 100%;
+        z-index: 22;
+        min-width: 14rem;
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 0;
+        padding: var(--espace-2);
+        background: var(--couleur-surface-2);
+        border: 1px solid var(--couleur-bordure);
+        border-radius: var(--rayon-moyen);
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity var(--duree-rapide), visibility 0s linear var(--duree-rapide);
+    }
+    .navigation-compte[data-menu-compte-pret][data-menu-compte-ouvert] .menu-compte-liste {
+        visibility: visible;
+        opacity: 1;
+        transition-delay: 0s;
+    }
+    .navigation-compte[data-menu-compte-pret] .menu-compte-liste a,
+    .navigation-compte[data-menu-compte-pret] .menu-compte-liste button {
+        width: 100%;
+        padding: 0 var(--espace-3);
+        text-align: left;
+        border-radius: var(--rayon-petit, 4px);
+    }
+    .navigation-compte[data-menu-compte-pret] .menu-compte-liste a:hover,
+    .navigation-compte[data-menu-compte-pret] .menu-compte-liste button:hover { background: var(--couleur-surface); }
+    .navigation-compte[data-menu-compte-pret] .menu-compte-liste a[aria-current="page"]::after { display: none; }
+}
+
+/* Tablette : la navigation peut passer sur deux lignes, l'en-tête collant est plus haut (marge de défilement du focus, critère 2.4.11) */
+@media (min-width: 48rem) and (max-width: 63.999rem) {
+    :root { --hauteur-entete: 10rem; }
+}
+
+/* Écran peu haut (paysage, zoom 400 %) : l'en-tête ne reste plus collant, il ne masque pas le contenu focalisé */
+@media (max-height: 31rem) {
+    .entete { position: relative; }
+    html { scroll-padding-top: var(--espace-4); }
 }
 
 /* ---------- Pied de page ---------- */
 .pied {
-    padding: var(--espace-7) 0 var(--espace-6);
+    padding: var(--espace-6) 0 var(--espace-5);
     border-top: 1px solid var(--couleur-bordure);
     color: var(--couleur-discret);
     font-size: var(--texte-s);
     background: var(--couleur-surface);
 }
-.pied-contenu { display: grid; gap: var(--espace-5); justify-items: start; }
+.pied-grille { display: grid; grid-template-columns: 1fr; gap: var(--espace-5); }
+@media (min-width: 40rem) {
+    .pied-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-5) var(--espace-6); }
+}
+@media (min-width: 64rem) {
+    .pied-grille { grid-template-columns: 1.4fr 1fr 1fr 1.2fr; }
+}
+.pied-colonne { min-width: 0; }
+.pied-colonne p { margin: 0 0 var(--espace-2); }
+.pied-colonne ul { margin: 0; padding: 0; list-style: none; }
+.pied-titre { margin: 0 0 var(--espace-2); font-family: var(--police-titre); font-size: 1.25rem; font-weight: 600; color: var(--couleur-or); }
 .pied-marque { display: flex; align-items: center; gap: var(--espace-3); color: var(--couleur-texte); }
-.pied-marque .marque-logo { width: 48px; height: 48px; }
-.pied-nom { font-family: var(--police-titre); font-size: 1.5rem; font-weight: 600; letter-spacing: .06em; }
+.pied-marque .marque-logo { width: 48px; height: 48px; flex: none; }
+.pied-nom { display: block; font-size: 1.5rem; letter-spacing: .06em; }
 .pied-signature {
     display: block;
+    font-family: var(--police-texte);
     font-size: var(--texte-xs);
     font-weight: 500;
     letter-spacing: .22em;
     text-transform: uppercase;
     color: var(--couleur-or);
 }
-.pied-mention { margin: 0; }
-.pied-navigations { display: flex; flex-wrap: wrap; gap: var(--espace-5) var(--espace-8); }
-.pied-navigations ul { margin: 0; padding: 0; list-style: none; }
-.pied-titre { margin: 0 0 var(--espace-2); font-family: var(--police-titre); font-size: 1.25rem; font-weight: 600; color: var(--couleur-or); }
-.pied-navigations a { display: inline-flex; align-items: center; min-height: 44px; color: var(--couleur-texte); text-decoration: none; }
-.pied-navigations a:hover { color: var(--couleur-or-clair); text-decoration: underline; }
-.pied-navigations a[aria-current="page"] { color: var(--couleur-or); }
-.pied-ornement { width: 100%; max-width: 18rem; color: var(--couleur-bois-clair); }
+.pied-colonne a { display: inline-flex; align-items: center; min-height: 44px; color: var(--couleur-texte); text-decoration: none; }
+.pied-colonne a:hover { color: var(--couleur-or-clair); text-decoration: underline; }
+.pied-colonne a[aria-current="page"] { color: var(--couleur-or); }
+.pied-mention { margin-top: var(--espace-2); }
 
 /* ---------- Ornements SVG décoratifs ---------- */
 .ornement { display: block; color: var(--couleur-bois-clair); fill: none; stroke: currentColor; }
 
 /* ---------- Contraste forcé (Windows) ---------- */
 @media (forced-colors: active) {
-    .ornement, .pied-ornement, .heros-decor, .bandeau-decor { display: none; }
+    /* La page courante n'est plus distinguée par la couleur : soulignement épais */
+    a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; }
+    .ornement, .heros-decor, .bandeau-decor { display: none; }
     :focus-visible { outline-color: Highlight; }
     .entete, .pied { border-color: CanvasText; }
 }

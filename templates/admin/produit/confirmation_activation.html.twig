@@ -1,0 +1,21 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% form_theme formulaire '@EasyAdmin/crud/form_theme.html.twig' %}
+
+{% block content_title %}{{ titre }}{% endblock %}
+
+{% block main %}
+    <p>
+        Produit : <strong>{{ produit.name }}</strong> · {{ produit.priceInCents|prix }} · stock {{ produit.stock }}
+    </p>
+
+    <div class="alert alert-warning" role="alert">{{ avertissement }}</div>
+
+    {{ form_start(formulaire) }}
+        {{ form_widget(formulaire) }}
+    {{ form_end(formulaire) }}
+
+    <p class="mt-3">
+        <a href="{{ ea_url().setController('App\Controller\Admin\ProductCrudController').setAction('index') }}">Annuler et retourner à la liste des produits</a>
+    </p>
+{% endblock %}

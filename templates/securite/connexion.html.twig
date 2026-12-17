@@ -2,30 +2,35 @@
 
 {% block title %}Connexion · {{ nom_boutique }}{% endblock %}
 
+{# Aucun instantané Turbo de cette page : le champ mot de passe ne doit pas rester en cache #}
+{% block meta_turbo %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+
 {% block body %}
-    <div class="page-formulaire">
+    <div class="page-formulaire page-formulaire-etroite">
         <header class="page-formulaire-entete">
             <h1>Connexion</h1>
+            <p class="page-formulaire-intro">Retrouvez votre compte {{ nom_boutique }}.</p>
         </header>
 
         {% if erreur %}
-            <p class="flash flash-error" role="alert">{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>
+            <p class="flash flash-error" role="alert" id="erreur-connexion">{{ erreur.messageKey|trans(erreur.messageData, 'security') }}</p>
         {% endif %}
 
         <form method="post" action="{{ path('app_connexion') }}" class="formulaire formulaire-carte">
-            <p>
-                <label for="email">Email</label>
-                <input type="email" id="email" name="_username" value="{{ dernier_email }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
-            </p>
-            <p>
+            <div class="champ">
+                <label for="email">Adresse email</label>
+                <input type="email" id="email" name="_username" value="{{ dernier_email }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus{% if erreur %} aria-invalid="true" aria-describedby="erreur-connexion"{% endif %}>
+            </div>
+            <div class="champ" data-controller="visibilite-mot-de-passe">
                 <label for="motdepasse">Mot de passe</label>
-                <input type="password" id="motdepasse" name="_password" autocomplete="current-password" required>
-            </p>
+                <input type="password" id="motdepasse" name="_password" autocomplete="current-password" required data-visibilite-mot-de-passe-target="champ"{% if erreur %} aria-invalid="true" aria-describedby="erreur-connexion"{% endif %}>
+                <button type="button" class="bouton-discret" hidden data-visibilite-mot-de-passe-target="bascule" data-action="visibilite-mot-de-passe#basculer" aria-pressed="false" aria-controls="motdepasse">Afficher le mot de passe</button>
+            </div>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}" data-controller="csrf-protection">
-            <p>
-                <label><input type="checkbox" name="_remember_me"> Rester connecté</label>
-            </p>
-            <button type="submit">Se connecter</button>
+            <div class="champ">
+                <label for="rester-connecte"><input type="checkbox" id="rester-connecte" name="_remember_me"> Rester connecté</label>
+            </div>
+            <button type="submit" class="bouton-pleine-largeur">Se connecter</button>
         </form>
 
         <p class="page-formulaire-pied">Pas encore de compte ? <a href="{{ path('app_inscription') }}">Créer un compte</a></p>

@@ -35,7 +35,7 @@ final class NavigationEtPiedTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $entete = $crawler->filter('header.entete');
         self::assertCount(1, $entete->filter('a.marque[href="/"]'));
-        self::assertSame(['Accueil', 'Catalogue', 'Ocarina', 'Pipeau'], $entete->filter('nav[aria-label="Navigation principale"] a')->each(static fn ($a): string => trim($a->text())));
+        self::assertSame(['Accueil', 'Catalogue', 'Ocarina', 'Pipeau', 'Guide'], $entete->filter('nav[aria-label="Navigation principale"] a')->each(static fn ($a): string => trim($a->text())));
         self::assertCount(1, $entete->filter('nav a[href="/catalogue/categorie/ocarina"]'));
         self::assertCount(0, $entete->filter('a[href="/catalogue/categorie/vide"]'));
         self::assertSame(['Se connecter', 'Créer un compte'], $entete->filter('nav[aria-label="Compte"] a')->each(static fn ($a): string => trim($a->text())));
@@ -122,6 +122,7 @@ final class NavigationEtPiedTest extends WebTestCase
         yield 'collection' => ['/catalogue/categorie/ocarina', 'Ocarina', false];
         yield 'connexion' => ['/connexion', 'Se connecter', false];
         yield 'inscription' => ['/inscription', 'Créer un compte', false];
+        yield 'guide' => ['/guide', 'Guide', false];
         yield 'panier' => ['/panier', 'Panier', false];
         yield 'compte' => ['/compte', 'Mon compte', true];
         yield 'commandes' => ['/compte/commandes', 'Mes commandes', true];
@@ -179,12 +180,25 @@ final class NavigationEtPiedTest extends WebTestCase
         self::assertSelectorTextContains('footer .pied-nom', 'Sylphéa');
         self::assertSelectorTextContains('footer .pied-signature', "L'art du souffle");
         self::assertCount(1, $pied->filter('svg.marque-logo'));
-        self::assertSelectorTextContains('footer .pied-mention', 'boutique de démonstration');
-        self::assertSelectorTextContains('footer .pied-mention', 'aucune vente réelle');
+        self::assertSelectorTextContains('footer .pied-mention', "Projet e-commerce de démonstration : aucun paiement réel, aucune commande n'est livrée.");
+
+        // Quatre colonnes : présentation, boutique, compte, informations.
+        self::assertCount(4, $pied->filter('.pied-grille > .pied-colonne'));
+        self::assertSame(['La boutique', 'Votre compte', 'Informations'], $pied->filter('h2.pied-titre:not(.pied-marque)')->each(static fn ($h): string => trim($h->text())));
+        self::assertCount(4, $pied->filter('h2'));
 
         $hrefs = $pied->filter('nav a')->each(static fn ($a): string => (string) $a->attr('href'));
-        self::assertSame(['/', '/catalogue', '/catalogue/categorie/ocarina', '/catalogue/categorie/pipeau', '/guide', '/panier', '/connexion', '/inscription'], $hrefs);
-        self::assertCount(2, $pied->filter('nav'));
+        self::assertSame(['/', '/catalogue', '/catalogue/categorie/ocarina', '/catalogue/categorie/pipeau', '/panier', '/connexion', '/inscription', '/guide'], $hrefs);
+
+        // Chaque nav a un nom accessible distinct, relié à un titre existant.
+        $noms = $pied->filter('nav')->each(static fn ($n): string => (string) $n->attr('aria-labelledby'));
+        self::assertCount(3, $noms);
+        self::assertSame($noms, array_values(array_unique($noms)));
+        foreach ($noms as $id) {
+            self::assertCount(1, $pied->filter('#'.$id));
+        }
+        self::assertCount(0, $pied->filter('[style], a[href="#"], a[href=""]'));
+        self::assertCount(0, $pied->filter('a[href="/admin"]'));
     }
 
     public function testPiedDePageConnecte(): void
@@ -197,20 +211,47 @@ final class NavigationEtPiedTest extends WebTestCase
         $hrefs = $crawler->filter('footer nav a')->each(static fn ($a): string => (string) $a->attr('href'));
         self::assertContains('/compte', $hrefs);
         self::assertContains('/compte/commandes', $hrefs);
+        self::assertContains('/guide', $hrefs);
         self::assertNotContains('/connexion', $hrefs);
         self::assertNotContains('/inscription', $hrefs);
+        self::assertNotContains('/admin', $hrefs);
+    }
+
+    public function testPiedDePageAdministrateurSansLienAdministration(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::new()->admin()->create());
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertCount(0, $crawler->filter('footer a[href="/admin"]'));
+        self::assertNotContains('/admin', $crawler->filter('footer a')->each(static fn ($a): string => (string) $a->attr('href')));
+        self::assertContains('/compte/commandes', $crawler->filter('footer nav a')->each(static fn ($a): string => (string) $a->attr('href')));
+        self::assertCount(1, $crawler->filter('header a[href="/admin"]'));
     }
 
     public function testTousLesLiensDuPiedExistent(): void
     {
         $client = static::createClient();
         $this->creerCollections();
-        $liens = $client->request('GET', '/')->filter('footer nav a')->each(static fn ($a): string => (string) $a->attr('href'));
+        $liens = $client->request('GET', '/')->filter('footer a')->each(static fn ($a): string => (string) $a->attr('href'));
 
+        self::assertNotSame([], $liens);
         foreach ($liens as $lien) {
+            self::assertStringStartsWith('/', $lien);
+            self::assertNotSame('/#', $lien);
             $client->request('GET', $lien);
             self::assertLessThan(400, $client->getResponse()->getStatusCode(), $lien);
         }
+    }
+
+    public function testLePiedNeMentionnePasLAncienNom(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertStringNotContainsString('Flûtes Magiques', $crawler->filter('footer')->text());
     }
 
     public function testMenuMobileAccessibleEtUtilisableSansJs(): void
@@ -225,6 +266,115 @@ final class NavigationEtPiedTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#navigation-principale[data-menu-target="panneau"]:not([hidden])'));
         self::assertCount(1, $crawler->filter('#navigation-principale nav[aria-label="Navigation principale"]'));
         self::assertCount(1, $crawler->filter('#navigation-principale form[role="search"]'));
+    }
+
+    public function testMenuUtilisateurVisiteur(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        $menu = $crawler->filter('header nav[aria-label="Compte"][data-controller="menu-compte"]');
+        self::assertCount(1, $menu);
+        // Disclosure : bouton aria-expanded + aria-controls vers la liste ; liste rendue sans attribut hidden (déplié sans JS).
+        $bouton = $menu->filter('button.bouton-compte[type="button"]');
+        self::assertCount(1, $bouton);
+        self::assertSame('false', $bouton->attr('aria-expanded'));
+        self::assertSame('menu-utilisateur', $bouton->attr('aria-controls'));
+        self::assertCount(1, $menu->filter('ul#menu-utilisateur:not([hidden])'));
+        self::assertCount(0, $menu->filter('[role="menu"], [role="menuitem"]'));
+        self::assertSame(['/connexion', '/inscription'], $menu->filter('ul a')->each(static fn ($a): string => (string) $a->attr('href')));
+        self::assertCount(0, $menu->filter('form'));
+    }
+
+    public function testMenuUtilisateurClientSansAdministration(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::createOne());
+
+        $crawler = $client->request('GET', '/');
+
+        $menu = $crawler->filter('header nav[aria-label="Compte"]');
+        self::assertSame(['/compte', '/compte/commandes'], $menu->filter('ul a')->each(static fn ($a): string => (string) $a->attr('href')));
+        self::assertSame('Se déconnecter', trim($menu->filter('form.form-deconnexion button')->text()));
+        // Le lien d'administration n'existe nulle part dans la page d'un client.
+        self::assertStringNotContainsString('href="/admin"', (string) $client->getResponse()->getContent());
+        $client->request('GET', '/admin');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testMenuUtilisateurAdministrateur(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(UserFactory::new()->admin()->create());
+
+        $crawler = $client->request('GET', '/');
+
+        $menu = $crawler->filter('header nav[aria-label="Compte"]');
+        self::assertSame(['/compte', '/compte/commandes', '/admin'], $menu->filter('ul a')->each(static fn ($a): string => (string) $a->attr('href')));
+        self::assertSame('post', strtolower((string) $menu->filter('form.form-deconnexion')->attr('method')));
+        self::assertNotSame('', (string) $menu->filter('form input[name="_csrf_token"]')->attr('value'));
+        self::assertStringNotContainsString('connexion complète requise', $menu->text());
+    }
+
+    public function testLeVisiteurEstRedirigeSurAdmin(): void
+    {
+        $client = static::createClient();
+
+        $client->request('GET', '/admin');
+
+        self::assertResponseRedirects();
+    }
+
+    public function testLeGuideEstDansLaNavigationPrincipaleDeLEnTete(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertCount(1, $crawler->filter('header nav[aria-label="Navigation principale"] a[href="/guide"]'));
+    }
+
+    public function testBoutonSonAvecEtatEtNomVisible(): void
+    {
+        $client = static::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        $bouton = $crawler->filter('header button.bouton-son');
+        self::assertCount(1, $bouton);
+        // Coupé par défaut, aucun son automatique : l'état de bascule et le texte visible sont explicites.
+        self::assertSame('false', $bouton->attr('aria-pressed'));
+        self::assertNull($bouton->attr('aria-label'));
+        self::assertSame('Son coupé', preg_replace('/\s+/', ' ', trim($bouton->text())));
+        self::assertCount(1, $bouton->filter('[data-son-interrupteur-target="etat"]'));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function profils(): iterable
+    {
+        yield 'visiteur' => ['visiteur', '/'];
+        yield 'client' => ['client', '/catalogue'];
+        yield 'admin' => ['admin', '/'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('profils')]
+    public function testIdentifiantsUniquesDansLaPage(string $profil, string $url): void
+    {
+        $client = static::createClient();
+        $this->creerCollections();
+        if ('client' === $profil) {
+            $client->loginUser(UserFactory::createOne());
+        } elseif ('admin' === $profil) {
+            $client->loginUser(UserFactory::new()->admin()->create());
+        }
+
+        $crawler = $client->request('GET', $url);
+
+        $ids = $crawler->filter('[id]')->each(static fn ($n): string => (string) $n->attr('id'));
+        self::assertSame(array_values(array_unique($ids)), $ids, 'Identifiants HTML en double.');
+        self::assertCount(1, $crawler->filter('#menu-utilisateur'));
+        self::assertCount(1, $crawler->filter('#navigation-principale'));
     }
 
     public function testAucunStyleInlineDansLeGabarit(): void

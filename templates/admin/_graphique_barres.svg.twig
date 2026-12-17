@@ -1,0 +1,61 @@
+{#
+    Graphique à barres rendu côté serveur (aucun script, aucun attribut style, aucune bibliothèque).
+    Paramètres :
+      - id          identifiant unique de la figure (sert aux aria-labelledby) ;
+      - titre       titre du graphique ;
+      - description phrase décrivant ce que montre le graphique ;
+      - graphique   App\Dto\Admin\GraphiqueBarres (dimensions entières précalculées) ;
+      - format      « prix » (valeurs en centimes) ou « nombre » ;
+      - colonne     intitulé de la première colonne du tableau équivalent ;
+      - unite       intitulé de la seconde colonne ;
+      - legende     true pour une légende sous le graphique (les libellés ne tiennent pas dans le SVG) ;
+      - vide        message affiché quand toutes les valeurs sont nulles.
+    Le tableau équivalent est dans un <details> : lecteurs d'écran et navigation au clavier y accèdent.
+#}
+<figure class="graphique" aria-labelledby="{{ id }}-titre">
+    <figcaption id="{{ id }}-titre">
+        <strong class="graphique-titre">{{ titre }}</strong>
+        <span class="graphique-description">{{ description }}</span>
+    </figcaption>
+
+    {% if graphique.estVide %}
+        <p class="tdb-vide">{{ vide }}</p>
+    {% else %}
+        <svg class="graphique-svg" viewBox="{{ graphique.viewBox }}" role="img" aria-labelledby="{{ id }}-titre" focusable="false">
+            <line class="graphique-axe" x1="0" y1="{{ graphique.hauteurAxe }}" x2="{{ graphique.largeurTotale }}" y2="{{ graphique.hauteurAxe }}" />
+            {% for barre in graphique.barres %}
+                {% if barre.hauteur > 0 %}
+                    <rect class="barre {{ barre.classe }}" x="{{ barre.x }}" y="{{ barre.y }}" width="{{ barre.largeur }}" height="{{ barre.hauteur }}" rx="2"><title>{{ barre.libelle }} : {{ format == 'prix' ? barre.valeur|prix : barre.valeur }}</title></rect>
+                {% endif %}
+                {% if barre.etiquetteVisible %}
+                    <text class="graphique-etiquette" x="{{ barre.centre }}" y="138" text-anchor="middle">{{ barre.libelle }}</text>
+                {% endif %}
+            {% endfor %}
+        </svg>
+
+        {% if legende|default(false) %}
+            <ul class="graphique-legende">
+                {% for barre in graphique.barres %}
+                    <li><span class="puce {{ barre.classe }}" aria-hidden="true"></span>{{ barre.libelle }} : <strong>{{ format == 'prix' ? barre.valeur|prix : barre.valeur }}</strong></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <details class="graphique-donnees">
+            <summary>Afficher les données sous forme de tableau</summary>
+            <div class="tdb-tableau">
+                <table class="tdb-table">
+                    <caption class="sr-seulement">{{ titre }}</caption>
+                    <thead>
+                        <tr><th scope="col">{{ colonne }}</th><th scope="col">{{ unite }}</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for barre in graphique.barres %}
+                            <tr><th scope="row">{{ barre.libelle }}</th><td>{{ format == 'prix' ? barre.valeur|prix : barre.valeur }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    {% endif %}
+</figure>

@@ -1,0 +1,39 @@
+{# Composition originale : une ocarina et un pipeau, tracés au trait, avec trois filets de souffle. Couleurs fournies par pages.css (classes instr-*). #}
+<svg class="ornement ornement-instruments" viewBox="0 0 420 340" width="420" height="340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
+    <g class="instr-anneau">
+        <path d="M356 118A150 150 0 1 1 262 30" stroke-width="3"/>
+        <path d="M346 128A136 136 0 1 1 268 44" stroke-width="1.2"/>
+    </g>
+    <g class="instr-souffle" stroke-width="1.6">
+        <path d="M24 132C48 120 62 142 86 130S124 120 142 128"/>
+        <path d="M18 152C42 140 56 162 80 150S112 142 128 150"/>
+        <path d="M30 172C52 164 66 180 88 172"/>
+    </g>
+    <g transform="translate(112 58) rotate(24)">
+        <path class="instr-corps" stroke-width="2.4" d="M0 13L26 3Q30 0 36 0H254Q262 0 262 13Q262 26 254 26H36Q30 26 26 23Z"/>
+        <path class="instr-filet" stroke-width="1.6" d="M36 1V25M52 0L60 9H72M118 1V25M196 1V25M244 1V25"/>
+        <g class="instr-trou" stroke-width="1.6">
+            <circle cx="84" cy="13" r="5"/>
+            <circle cx="106" cy="13" r="5"/>
+            <circle cx="132" cy="13" r="5"/>
+            <circle cx="154" cy="13" r="5"/>
+            <circle cx="176" cy="13" r="5"/>
+            <circle cx="212" cy="13" r="5"/>
+            <circle cx="230" cy="13" r="5"/>
+        </g>
+    </g>
+    <g>
+        <path class="instr-corps" stroke-width="2.4" d="M232 172L278 138Q290 130 300 142Q310 154 298 164L258 204Z"/>
+        <path class="instr-filet" stroke-width="1.6" d="M244 176L292 144"/>
+        <path class="instr-corps" stroke-width="2.4" d="M62 222C54 176 102 142 160 146C224 150 270 186 264 228C258 268 206 294 148 290C98 286 70 258 62 222Z"/>
+        <path class="instr-filet" stroke-width="1.6" d="M92 196C112 176 148 168 186 176"/>
+        <g class="instr-trou" stroke-width="1.8">
+            <ellipse cx="118" cy="214" rx="11" ry="10"/>
+            <ellipse cx="156" cy="202" rx="12" ry="11"/>
+            <ellipse cx="196" cy="212" rx="11" ry="10"/>
+            <ellipse cx="226" cy="236" rx="9" ry="8"/>
+            <ellipse cx="146" cy="248" rx="9" ry="8"/>
+            <ellipse cx="184" cy="252" rx="8" ry="7"/>
+        </g>
+    </g>
+</svg>

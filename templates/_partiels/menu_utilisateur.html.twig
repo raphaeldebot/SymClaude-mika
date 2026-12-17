@@ -1,0 +1,35 @@
+{#
+    Menu utilisateur de l'en-tête (motif « disclosure » : bouton + liste de liens, sans role="menu").
+    Lit seulement `estConnecte` et `routeCourante` définis par base.html.twig (ne pas les redéfinir ici).
+    Sans JavaScript : liste dépliée, bouton masqué par le CSS (data-menu-compte-pret absent).
+    Sous 48 rem : bouton masqué, entrées à plat dans le panneau mobile (un seul jeu d'identifiants).
+#}
+{% import '_partiels/_liens.html.twig' as lien_nav %}
+<nav class="navigation navigation-compte" aria-label="Compte" data-controller="menu-compte">
+    <button type="button" class="bouton-compte" data-menu-compte-target="bouton" data-action="menu-compte#basculer"
+            aria-expanded="false" aria-controls="menu-utilisateur">
+        {{ include('_partiels/icone_utilisateur.html.twig') }}
+        <span class="salutation">{% if estConnecte %}Bonjour{{ app.user.firstName|default('') is not empty ? ', ' ~ app.user.firstName : '' }}{% else %}Mon espace{% endif %}</span>
+        <svg class="icone-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <ul class="menu-compte-liste" id="menu-utilisateur" data-menu-compte-target="liste">
+        {% if estConnecte %}
+            <li>{{ lien_nav.lien(path('app_compte'), 'Mon compte', 'app_compte' == routeCourante) }}</li>
+            <li>{{ lien_nav.lien(path('app_compte_commandes'), 'Mes commandes', routeCourante starts with 'app_compte_commande') }}</li>
+            {% if is_granted('ROLE_ADMIN') %}
+                <li>
+                    <a href="{{ path('admin') }}" aria-current="{{ routeCourante starts with 'admin' ? 'page' : 'false' }}">Administration{% if not is_granted('IS_AUTHENTICATED_FULLY') %} <small>(connexion complète requise)</small>{% endif %}</a>
+                </li>
+            {% endif %}
+            <li>
+                <form method="post" action="{{ path('app_deconnexion') }}" class="form-deconnexion">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
+                    <button type="submit">Se déconnecter</button>
+                </form>
+            </li>
+        {% else %}
+            <li>{{ lien_nav.lien(path('app_connexion'), 'Se connecter', 'app_connexion' == routeCourante) }}</li>
+            <li>{{ lien_nav.lien(path('app_inscription'), 'Créer un compte', 'app_inscription' == routeCourante) }}</li>
+        {% endif %}
+    </ul>
+</nav>

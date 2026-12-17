@@ -1,0 +1,6 @@
+{# Catégorie d'un produit sous forme de badge (nom en texte, aucun sens porté par la couleur seule). #}
+{% if field.value %}
+    <span class="badge-categorie">{{ field.value.name }}</span>
+{% else %}
+    &mdash;
+{% endif %}

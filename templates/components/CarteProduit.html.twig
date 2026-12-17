@@ -1,0 +1,41 @@
+{# Carte produit (composant Twig anonyme), utilisée par l'accueil, le catalogue et les suggestions de la fiche.
+   Props : produit ; niveauTitre (2 ou 3) ; prioritaire (unique image LCP : fetchpriority=high, sans lazy) ; visible (image visible au chargement : sans lazy, sans priorité) ;
+   contexte (préfixe des id du composant Live, unique par emplacement) ; grille (« trois » ou « quatre » : colonnes réelles, pour l'attribut sizes).
+   Aucun li ni ul ici. Structure : le lien principal est celui du titre (étendu à toute la carte par un pseudo-élément) ; le bouton d'ajout au panier est un frère du lien, jamais un descendant. #}
+{% props produit, niveauTitre = 2, prioritaire = false, visible = false, contexte = 'liste', grille = 'trois' %}
+<article class="carte" data-controller="son"
+         data-son-categorie-value="{{ produit.category.slug }}"
+         data-son-nom-value="{{ produit.name }}"
+         data-son-id-value="{{ produit.id }}"
+         data-action="pointerenter->son#entrer pointerleave->son#sortir focusin->son#entrer focusout->son#sortir">
+    <div class="carte-media">
+        {% set image = vich_uploader_asset(produit, 'imageFile') %}
+        {% if image %}
+            {# Chaque miniature n'est calculée qu'une fois. Tailles = colonnes réelles de la grille (conteneur 72 rem, gouttière 1,5 rem). #}
+            {% set vignette = image|miniature_produit('product_thumb') %}
+            {% set moyenne = image|miniature_produit('product_medium') %}
+            {% set tailles = grille == 'quatre'
+                ? '(min-width: 64rem) 17rem, (min-width: 30rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)'
+                : '(min-width: 72rem) 22rem, (min-width: 48rem) calc((100vw - 5rem) / 3), (min-width: 30rem) calc((100vw - 3.5rem) / 2), calc(100vw - 2rem)' %}
+            <img src="{{ vignette }}"
+                 srcset="{{ vignette }} 300w, {{ moyenne }} 600w"
+                 sizes="{{ tailles }}"
+                 alt="{{ produit.name }}" width="300" height="300"
+                 {% if prioritaire %}fetchpriority="high"{% elseif visible %}{% else %}loading="lazy" decoding="async"{% endif %}>
+        {% else %}
+            <span class="sans-image">Pas d'image</span>
+        {% endif %}
+    </div>
+    <div class="carte-corps">
+        <span class="carte-surtitre">{{ produit.category.name }}</span>
+        <h{{ niveauTitre }} class="carte-titre"><a class="carte-lien" href="{{ path('app_produit', {id: produit.id}) }}" title="{{ produit.name }}">{{ produit.name }}</a></h{{ niveauTitre }}>
+        <span class="prix">{{ produit.priceInCents|prix }}</span>
+    </div>
+    <div class="carte-achat">
+        {# Disponibilité : toujours juste avant le bouton. L'indisponibilité (« Rupture de stock ») est affichée une seule fois, par AddToCartButton, au même emplacement. #}
+        {% if produit.stock > 0 %}
+            <p class="disponible dispo{{ produit.stock <= 3 ? ' dispo-faible' : '' }}">{% if produit.stock <= 3 %}Plus que {{ produit.stock }}{% else %}En stock{% endif %}</p>
+        {% endif %}
+        <twig:AddToCartButton id="ajout-{{ contexte }}-{{ produit.id }}" :produit="produit" :compact="true" />
+    </div>
+</article>

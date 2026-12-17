@@ -9,22 +9,27 @@ use Random\Randomizer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Dessine, avec GD uniquement, l'illustration WebP d'un ocarina ou d'un pipeau, façon « packshot » sobre
- * dans l'identité visuelle « Sylphéa » (ADR 0006) : fond vert profond (#141813 vers jade #253D30) à dégradé
- * large et vignettage doux, aucun décor (ni cercle, ni ligne, ni branche), instrument éclairé en studio
- * depuis le haut à gauche.
+ * Dessine, avec GD uniquement, l'illustration WebP (version v5) d'un ocarina ou d'un pipeau, vue du dessus,
+ * dans l'identité visuelle « Sylphéa » (ADR 0006) : plateau de bois sombre à fibres très discrètes sous une
+ * lumière douce (fond vert profond #141813 vers jade #253D30, vignettage), instrument éclairé depuis le
+ * haut à gauche. Il s'agit d'illustrations de démonstration dessinées par programme : ce ne sont pas des
+ * photographies de produits réels.
  *
  * Techniques (GD ne produit pas de vraie photo : le réalisme vient de l'accumulation de passes) :
  * - volume par empilement de formes décalées vers la lumière (dégradé en 36 à 40 paliers) et lumière
  *   réfléchie sur le bord opposé ;
  * - reflets spéculaires doux (empilements d'ellipses translucides), plus ou moins forts selon la matière ;
  * - ombre portée floue et ombre de contact, dessinées en basse résolution puis floutées (flou gaussien) ;
- * - matières : veinage fin et cernes du bois, mouchetures de la céramique, brossage du laiton ;
+ * - matières : veinage fin et cernes du bois, mouchetures et craquelures de l'émail, accumulation de glaçure
+ *   sur le bord ombré, brossage du laiton ; liseré d'occlusion qui détache l'instrument du plateau ;
+ * - formes : ocarinas doubles et triples à plusieurs chambres, pipeau à bec et bagues de laiton ;
  * - dessin en 2x (1800 px) puis réduction à 900 px (suréchantillonnage), grain fin ajouté en dernier.
  *
  * Même cadrage, même éclairage et même niveau de détail pour toutes les images. Le rendu est
- * déterministe : la graine dérive du nom du produit (inclinaison, nombre de trous, veinage). Les images
- * ne sont pas versionnées (`public/uploads/` est ignoré par git).
+ * déterministe : la graine dérive du nom du produit (inclinaison, nombre de trous, veinage, teinte légère
+ * de la matière, direction des fibres du plateau, position de la lumière). Les images ne sont pas versionnées
+ * (`public/uploads/` est ignoré par git). Le nom de fichier porte la version du rendu (voir nomFichier()) :
+ * un nouveau rendu ne remplace jamais un ancien fichier.
  *
  * @phpstan-type Couleur array{int, int, int}
  * @phpstan-type Repere array{float, float, float, float}
@@ -32,6 +37,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class IllustrationInstrumentGenerator
 {
+    /** Version du rendu, intégrée au nom de fichier (les versions précédentes restent sur le disque). */
+    public const VERSION = 'v5';
+
     private const TAILLE_FINALE = 900;
     private const TAILLE = 1800; // rendu en 2x
     private const TAILLE_FOND = 300; // fond et ombres en basse résolution (puis agrandis)
@@ -42,6 +50,7 @@ final class IllustrationInstrumentGenerator
     private const JADE = [37, 61, 48];
     private const IVOIRE = [244, 238, 224];
     private const OMBRE = [8, 10, 7];
+    private const PLATEAU = [92, 64, 44];
 
     /** Direction de la lumière (haut à gauche, un peu de dessus), vecteur unitaire. */
     private const LUMIERE = [-0.62, -0.78];
@@ -85,13 +94,19 @@ final class IllustrationInstrumentGenerator
             throw new \RuntimeException(\sprintf('Impossible de créer le dossier « %s ».', $this->dossier));
         }
 
-        $fichier = substr(md5('illustration-v4|'.$nom), 0, 12).'.webp';
+        $fichier = self::nomFichier($nom);
         $image = $this->dessiner($nom);
         if (!imagewebp($image, $this->dossier.'/'.$fichier, self::QUALITE_WEBP)) {
             throw new \RuntimeException(\sprintf('Impossible d\'écrire l\'image « %s » (GD sans support WebP ?).', $fichier));
         }
 
         return $fichier;
+    }
+
+    /** Nom du fichier d'une illustration pour un nom de produit et une version du rendu (v5 par défaut ; v4 pour reconnaître l'ancien rendu). */
+    public static function nomFichier(string $nom, string $version = self::VERSION): string
+    {
+        return substr(md5('illustration-'.$version.'|'.$nom), 0, 12).'.webp';
     }
 
     /** Dessine l'illustration complète (image carrée de TAILLE_FINALE px). */
@@ -104,12 +119,14 @@ final class IllustrationInstrumentGenerator
         $echelle = $this->echelle($minuscule, $estPipeau) * $rng->getFloat(0.97, 1.03);
         [$matiere, $nature] = $this->matiere($minuscule, $rng);
         $trous = preg_match('/(\d+)\s*trous/u', $minuscule, $m) === 1 ? (int) $m[1] : $rng->getInt(6, 12);
+        $matiere = $this->teinter($matiere, $rng);
+        $decor = $this->decor($nom);
 
         if ($estPipeau) {
-            $img = $this->pipeau($rng, $matiere, $nature, $echelle, $trous);
+            $img = $this->pipeau($rng, $matiere, $nature, $echelle, $trous, $decor);
         } else {
-            $multi = str_contains($minuscule, 'double') || str_contains($minuscule, 'triple');
-            $img = $this->ocarina($rng, $matiere, $nature, $echelle, $trous, $multi);
+            $chambres = str_contains($minuscule, 'triple') ? 3 : (str_contains($minuscule, 'double') ? 2 : 1);
+            $img = $this->ocarina($rng, $matiere, $nature, $echelle, $trous, $chambres, $decor);
         }
 
         $final = imagecreatetruecolor(self::TAILLE_FINALE, self::TAILLE_FINALE);
@@ -150,25 +167,65 @@ final class IllustrationInstrumentGenerator
         return [$this->melanger([176, 132, 99], self::JADE, 0.25 + $rng->getFloat(0, 0.2)), 'mat'];
     }
 
+    /**
+     * Légère variation de teinte de la matière d'un produit à l'autre (deux pièces du même nom de matière
+     * ne sont jamais exactement de la même couleur), plafonnée à quelques pour cent.
+     *
+     * @param Couleur $matiere
+     *
+     * @return Couleur
+     */
+    private function teinter(array $matiere, Randomizer $rng): array
+    {
+        $cible = [$rng->getInt(60, 220), $rng->getInt(60, 200), $rng->getInt(50, 180)];
+
+        return $this->melanger($matiere, $cible, $rng->getFloat(0.0, 0.07));
+    }
+
+    /**
+     * Paramètres du plateau et de la lumière, tirés d'une graine distincte de celle de l'instrument
+     * (ils ne changent donc pas le dessin de l'objet).
+     *
+     * @return array{lumX: float, lumY: float, fibres: float, teinte: float}
+     */
+    private function decor(string $nom): array
+    {
+        $rng = new Randomizer(new Mt19937(crc32('decor|'.$nom)));
+
+        return [
+            'lumX' => $rng->getFloat(0.34, 0.5),
+            'lumY' => $rng->getFloat(0.22, 0.36),
+            'fibres' => $rng->getFloat(-0.5, 0.5),
+            'teinte' => $rng->getFloat(0.14, 0.26),
+        ];
+    }
+
     // ---------------------------------------------------------------- fond et ombres
 
     /**
-     * Fond vert profond (lumière large en haut à gauche, vignettage doux) et ombres portées de
-     * l'instrument, calculés en basse résolution (flou gaussien) puis agrandis à la taille de travail.
+     * Plateau de bois sombre (fibres très discrètes), lumière large venant du haut à gauche et vignettage doux,
+     * puis ombres portées de l'instrument ; le tout est calculé en basse résolution (flou gaussien) puis agrandi
+     * à la taille de travail.
      *
-     * @param list<Points> $silhouettes contours de l'instrument en coordonnées de travail
+     * @param list<Points>                                                      $silhouettes contours de l'instrument en coordonnées de travail
+     * @param array{lumX: float, lumY: float, fibres: float, teinte: float} $decor
      */
-    private function fond(array $silhouettes): \GdImage
+    private function fond(array $silhouettes, array $decor): \GdImage
     {
         $n = self::TAILLE_FOND;
         $petit = imagecreatetruecolor($n, $n);
         imagealphablending($petit, true);
+        $ca = cos($decor['fibres']);
+        $sa = sin($decor['fibres']);
         for ($y = 0; $y < $n; ++$y) {
             $ny = $y / $n;
             for ($x = 0; $x < $n; ++$x) {
                 $nx = $x / $n;
-                $lumiere = max(0.0, 1.0 - hypot($nx - 0.40, $ny - 0.30) / 1.0) ** 1.7;
+                $lumiere = max(0.0, 1.0 - hypot($nx - $decor['lumX'], $ny - $decor['lumY']) / 1.0) ** 1.7;
                 $c = $this->melanger(self::FOND, self::JADE, min(1.0, $lumiere * 1.05));
+                // Fibres du plateau : stries fines et ondulées, très peu contrastées.
+                $fibre = sin(($ny * $ca - $nx * $sa) * 120 + sin(($nx * $ca + $ny * $sa) * 8) * 2.4);
+                $c = $this->melanger($c, self::PLATEAU, $decor['teinte'] + 0.07 * $fibre);
                 $vignette = min(1.0, hypot($nx - 0.5, $ny - 0.5) / 0.74) ** 2.4;
                 $c = $this->melanger($c, self::OMBRE, $vignette * 0.42);
                 imagesetpixel($petit, $x, $y, ($c[0] << 16) | ($c[1] << 8) | $c[2]);
@@ -221,14 +278,17 @@ final class IllustrationInstrumentGenerator
     // ---------------------------------------------------------------- ocarina
 
     /**
-     * @param Couleur $matiere
+     * @param Couleur                                                           $matiere
+     * @param int                                                               $chambres 1 (simple), 2 (double) ou 3 (triple)
+     * @param array{lumX: float, lumY: float, fibres: float, teinte: float} $decor
      */
-    private function ocarina(Randomizer $rng, array $matiere, string $nature, float $sc, int $nTrous, bool $multi): \GdImage
+    private function ocarina(Randomizer $rng, array $matiere, string $nature, float $sc, int $nTrous, int $chambres, array $decor): \GdImage
     {
         $s = self::TAILLE;
+        $multi = $chambres > 1;
         $sc = 0.92 + ($sc - 1.0) * 0.45; // écarts de taille atténués : l'instrument doit toujours tenir dans le cadre
-        $L = 0.54 * $s * $sc * ($multi ? 1.06 : 1.0);
-        $W = 0.40 * $s * $sc * ($multi ? 1.14 : 1.0);
+        $L = 0.54 * $s * $sc * ($multi ? 0.98 : 1.0);
+        $W = 0.40 * $s * $sc * ($multi ? 1.0 : 1.0);
         $cx = $s * $rng->getFloat(0.47, 0.53);
         $cy = $s * $rng->getFloat(0.46, 0.50);
         $theta = deg2rad($rng->getInt(-28, 28));
@@ -236,8 +296,20 @@ final class IllustrationInstrumentGenerator
         $uMax = $L / 2 + $L * 0.27;
         $wBouche = $W * 0.3;
 
+        // Chambres supplémentaires (ocarinas doubles et triples) : corps plus petits, décalés en travers de l'axe.
+        $annexes = [];
+        if ($chambres === 2) {
+            $annexes[] = [-0.04, 0.34, 0.7];
+        } elseif ($chambres === 3) {
+            $annexes[] = [-0.04, 0.36, 0.68];
+            $annexes[] = [-0.04, -0.36, 0.68];
+        }
+
         $silhouettes = [self::oeuf($rep, $L, $W), self::tube($rep, $L * 0.34, $uMax, $wBouche, $W * 0.26, 0)];
-        $img = $this->fond($silhouettes);
+        foreach ($annexes as [$du, $dv, $k]) {
+            $silhouettes[] = self::oeuf($this->repereDecale($rep, $du * $L, $dv * $W), $L * $k, $W * $k);
+        }
+        $img = $this->fond($silhouettes, $decor);
         [$lu, $lv] = $this->lumiereLocale($rep);
         $gloss = self::BRILLANCE[$nature];
         $sombre = $this->tonSombre($matiere);
@@ -255,18 +327,23 @@ final class IllustrationInstrumentGenerator
         $this->veines($img, $rng, $rep, $nature, $L * 0.34, $uMax, $wBouche, $W * 0.26, 14, $matiere);
         $this->reflet($img, $rep, ($L * 0.34 + $uMax) / 2, $lv * $wBouche * 0.2, ($uMax - $L * 0.34) * 0.36, $wBouche * 0.07, $gloss);
 
-        // Corps : lumière réfléchie sur le bord opposé à la lumière, puis paliers vers le point le plus éclairé.
-        $this->remplir($img, self::oeuf($rep, $L, $W), $this->melanger($this->melanger($matiere, self::JADE, 0.3), self::OMBRE, 0.62));
-        $nb = 42;
-        for ($i = 0; $i < $nb; ++$i) {
-            $t = ($i + 1) / $nb;
-            $k = 0.992 - 0.85 * $t ** 0.92;
-            $dec = (1 - $k) * $W * 0.24;
-            $pts = self::decaler(self::oeuf($rep, $L * $k, $W * $k), self::LUMIERE[0] * $dec, self::LUMIERE[1] * $dec);
-            $this->remplir($img, $pts, $this->degrade($sombre, $matiere, $clair, $t ** 1.15));
+        // Chambres annexes d'abord (elles passent derrière le corps principal), avec quelques trous de jeu.
+        foreach ($annexes as [$du, $dv, $k]) {
+            $repA = $this->repereDecale($rep, $du * $L, $dv * $W);
+            $this->volumeOeuf($img, $repA, $L * $k, $W * $k, $matiere, $sombre, $clair);
+            $this->reflet($img, $repA, $lu * $L * $k * 0.17, $lv * $W * $k * 0.27, $L * $k * 0.22, $W * $k * 0.085, $gloss);
+            for ($i = 0; $i < 3; ++$i) {
+                $this->trou($img, $repA, (-0.2 + 0.2 * $i) * $L * $k, 0.0, $W * $k * 0.05, $matiere);
+            }
         }
 
+        // Corps : lumière réfléchie sur le bord opposé à la lumière, puis paliers vers le point le plus éclairé.
+        $this->volumeOeuf($img, $rep, $L, $W, $matiere, $sombre, $clair);
+
         $this->texture($img, $rng, $rep, $nature, $matiere, $L, $W, 'ocarina');
+        if ($nature === 'email') {
+            $this->craquelures($img, $rng, $rep, $L, $W, $sombre);
+        }
 
         // Reflets du vernis (sous les trous) : large et doux, puis point chaud.
         $this->reflet($img, $rep, $lu * $L * 0.17, $lv * $W * 0.27, $L * 0.22, $W * 0.085, $gloss);
@@ -302,9 +379,10 @@ final class IllustrationInstrumentGenerator
     // ---------------------------------------------------------------- pipeau
 
     /**
-     * @param Couleur $matiere
+     * @param Couleur                                                           $matiere
+     * @param array{lumX: float, lumY: float, fibres: float, teinte: float} $decor
      */
-    private function pipeau(Randomizer $rng, array $matiere, string $nature, float $sc, int $nTrous): \GdImage
+    private function pipeau(Randomizer $rng, array $matiere, string $nature, float $sc, int $nTrous, array $decor): \GdImage
     {
         $s = self::TAILLE;
         $L = $s * min($sc, 1.1) * 0.9;
@@ -318,7 +396,7 @@ final class IllustrationInstrumentGenerator
         $uBec = $L * 0.33;
 
         $silhouettes = [self::tube($rep, -$L / 2, $uBec, $wPied, $w, 0), self::tube($rep, $uBec, $L / 2, $w, $w * 0.78, 0)];
-        $img = $this->fond($silhouettes);
+        $img = $this->fond($silhouettes, $decor);
         [, $lv] = $this->lumiereLocale($rep);
         $gloss = self::BRILLANCE[$nature];
         $sombre = $this->tonSombre($matiere);
@@ -340,6 +418,8 @@ final class IllustrationInstrumentGenerator
             $decal = $lv * (1 - $k) * $w * 0.45;
             $this->remplir($img, self::tube($rep, $uBec, $L / 2, $w * $k, $w * 0.78 * $k, 0, $decal), $this->degrade($sombre, $this->melanger($matiere, self::IVOIRE, 0.07), $clair, $t ** 1.1));
         }
+        $this->contour($img, self::tube($rep, -$L / 2, $uBec, $wPied * 0.99, $w * 0.99, 0), $this->melanger($sombre, self::OMBRE, 0.5), 96, 5);
+        $this->contour($img, self::tube($rep, $uBec, $L / 2, $w * 0.99, $w * 0.78 * 0.99, 0), $this->melanger($sombre, self::OMBRE, 0.5), 96, 5);
         $this->veines($img, $rng, $rep, $nature, -$L / 2, $L / 2, $wPied, $w * 0.78, 16, $matiere);
         $this->texture($img, $rng, $rep, $nature, $matiere, $L, $w, 'pipeau');
 
@@ -380,6 +460,83 @@ final class IllustrationInstrumentGenerator
         }
 
         return $img;
+    }
+
+    // ---------------------------------------------------------------- volumes
+
+    /**
+     * Volume d'un corps en forme d'œuf : fond ombré (lumière réfléchie par le plateau), paliers vers le point le plus
+     * éclairé, accumulation de matière sombre sur le bord opposé à la lumière et liseré d'occlusion.
+     *
+     * @param Repere  $rep
+     * @param Couleur $matiere
+     * @param Couleur $sombre
+     * @param Couleur $clair
+     */
+    private function volumeOeuf(\GdImage $img, array $rep, float $L, float $W, array $matiere, array $sombre, array $clair): void
+    {
+        $this->remplir($img, self::oeuf($rep, $L, $W), $this->melanger($this->melanger($matiere, self::JADE, 0.3), self::OMBRE, 0.62));
+        $nb = 42;
+        for ($i = 0; $i < $nb; ++$i) {
+            $t = ($i + 1) / $nb;
+            $k = 0.992 - 0.85 * $t ** 0.92;
+            $dec = (1 - $k) * $W * 0.24;
+            $pts = self::decaler(self::oeuf($rep, $L * $k, $W * $k), self::LUMIERE[0] * $dec, self::LUMIERE[1] * $dec);
+            $this->remplir($img, $pts, $this->degrade($sombre, $matiere, $clair, $t ** 1.15));
+        }
+        $this->contour($img, self::oeuf($rep, $L * 0.995, $W * 0.995), $this->melanger($sombre, self::OMBRE, 0.5), 96, 5);
+    }
+
+    /**
+     * Liseré fin et sombre le long d'un contour (occlusion ambiante) : détache l'objet du plateau.
+     *
+     * @param Points  $pts
+     * @param Couleur $couleur
+     */
+    private function contour(\GdImage $img, array $pts, array $couleur, int $alpha, int $epaisseur): void
+    {
+        imagesetthickness($img, $epaisseur);
+        imagepolygon($img, array_merge(...array_map(static fn (array $p): array => [(int) round($p[0]), (int) round($p[1])], $pts)), $this->col($couleur, $alpha, $img));
+        imagesetthickness($img, 1);
+    }
+
+    /**
+     * Repère déplacé de ($du, $dv) dans le repère local (même orientation).
+     *
+     * @param Repere $rep
+     *
+     * @return Repere
+     */
+    private function repereDecale(array $rep, float $du, float $dv): array
+    {
+        [$x, $y] = $this->global($rep, $du, $dv);
+
+        return [$x, $y, $rep[2], $rep[3]];
+    }
+
+    /**
+     * Craquelures de l'émail : fins réseaux de traits sombres et courts dans le corps (jamais sur toute la surface).
+     *
+     * @param Repere  $rep
+     * @param Couleur $sombre
+     */
+    private function craquelures(\GdImage $img, Randomizer $rng, array $rep, float $L, float $W, array $sombre): void
+    {
+        for ($j = 0; $j < 22; ++$j) {
+            $ang = $rng->getFloat(0, 6.283);
+            $rayon = sqrt($rng->getFloat(0, 0.7));
+            $u = cos($ang) * $rayon * $L * 0.42;
+            $v = sin($ang) * $rayon * $W * 0.42;
+            $dir = $rng->getFloat(0, 6.283);
+            $pts = [[$u, $v]];
+            for ($k = 0; $k < 5; ++$k) {
+                $dir += $rng->getFloat(-0.6, 0.6);
+                $u += cos($dir) * $L * 0.018;
+                $v += sin($dir) * $L * 0.018;
+                $pts[] = [$u, $v];
+            }
+            $this->polyligne($img, $rep, $pts, $sombre, 1, $rng->getInt(112, 120));
+        }
     }
 
     // ---------------------------------------------------------------- matières

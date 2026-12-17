@@ -1,0 +1,7 @@
+{#
+    Badge sémantique d'un statut de commande (réutilisable : tableau de bord, listes, fiches).
+    Paramètre : statut (App\Enum\OrderStatus). Le sens ne repose jamais sur la seule couleur : le libellé est toujours affiché.
+    Couleurs : voir les jetons --statut-* de assets/styles/admin.css (panier gris, attente ambre, payée vert,
+    expédiée bleu, annulée rouge, remboursée violet).
+#}
+<span class="badge-statut badge-statut--{{ statut.value }}"><span class="sr-seulement">Statut : </span>{{ statut|trans }}</span>

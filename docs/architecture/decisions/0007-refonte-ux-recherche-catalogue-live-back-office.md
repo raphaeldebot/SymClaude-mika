@@ -1,7 +1,8 @@
 # 0007 — Refonte UX : recherche prédictive, catalogue en Live Component, thème et tableau de bord du back-office
 
 - **Date :** 2026-12-13
-- **Statut :** proposé (conception ; implémentation par lots selon [`plan-refonte-ux-2026-12.md`](../plan-refonte-ux-2026-12.md))
+- **Statut :** accepté (appliquée dans le code de la branche `feature/refonte-ux`, avec les écarts listés en fin de document ; plan d'implémentation : [`plan-refonte-ux-2026-12.md`](../plan-refonte-ux-2026-12.md))
+- **Mise à jour :** 2026-12-14 (écarts constatés à la relecture du code, lot 15)
 - **Remplace en partie :** [ADR 0006](0006-identite-visuelle-sylphea.md) § 6 (filtres soumis par un bouton « Appliquer », fourchette de prix et recherche « hors périmètre ») et la ligne « Habiller EasyAdmin aux couleurs Sylphéa » de ses alternatives écartées ; [ADR 0005](0005-back-office-easyadmin.md) décision 1 (thème EasyAdmin standard, quatre compteurs)
 - **S'appuie sur :** [ADR 0001](0001-modele-de-donnees.md) (aucun champ de caractéristiques, UUIDv7, centimes), [ADR 0002](0002-workflow-order-process-sur-enum.md) (statut jamais modifié hors workflow), [ADR 0004](0004-paiement-factice-et-effets-de-pay.md) (paiements simulés), [ADR 0005](0005-back-office-easyadmin.md) (entrée AssetMapper `admin`, garde-fous)
 
@@ -128,3 +129,21 @@ Constats vérifiés le 2026-12-13 (code, `vendor/` du conteneur `php`, base de d
 - Schéma de couleurs par défaut du back-office : clair, sombre ou selon le système (proposé : selon le système).
 - Seuil de stock faible : 3, à confirmer (ADR 0005, déjà ouvert).
 - Limite du limiteur `suggestions` : 120/min/IP proposé.
+
+## Écarts constatés dans le code (relecture du 2026-12-14)
+
+La décision est appliquée. Les écarts ci-dessous sont ceux qui existent réellement ; ils ne sont pas corrigés par ce document.
+
+| § | Décision | Code | Suite |
+| --- | --- | --- | --- |
+| 1 | Collection du composant : `categorieId` | `categorieSlug` (`#[LiveProp]` non modifiable, fixé au rendu). La catégorie reste hors des filtres Live, comme prévu. | Aucune : le nom réel est à retenir. |
+| 1, 3 | Titre et `h1` suivent le catalogue | Le bandeau de collection (`catalogue/liste.html.twig`) est hors du composant : `h1` et `<title>` ne changent pas avec les filtres. Seuls le compteur (`aria-live`) et la liste suivent. La recherche garde un titre fixe. | À décider (voir Points ouverts). |
+| 2 | Tolérance aux fautes (`CorrecteurRecherche`) | Non implémentée. Lot facultatif, non activé. | En attente de la décision de l'utilisateur. |
+| 2, 3 | Limiteurs `recherche` et `suggestions` sur le catalogue Live | `suggestions` est consommé par `RechercheEnteteComponent` seulement. `recherche` ne s'applique qu'au GET de `/catalogue` (`CatalogueController::limiterRecherche()`). Les actions Live de `CatalogueProduitsComponent` n'en consomment **aucun**. | À trancher à l'audit du lot 17. |
+| 6 | `admin.css` importée par `assets/admin.js` | Chargée par `Assets::addCssFile('styles/admin.css')` dans `DashboardController::configureAssets()`. Un import CSS depuis le JavaScript n'est pas géré par l'importmap. | Écart assumé. |
+| 6 | Titre : monogramme | Logo SVG et texte « Sylphéa — Administration » (constante, rendue brute par EasyAdmin). | Écart assumé. |
+| 6 | Déconnexion | Le menu utilisateur d'EasyAdmin n'a pas de lien de déconnexion (`disableLogoutLink()`, la route n'accepte que POST). Le menu de la boutique propose « Se déconnecter » (formulaire POST et jeton CSRF). | Écart assumé. |
+| 7 | Six requêtes groupées au plus | Sept (`indicateursStock`, `syntheseParStatut`, `ventesParJour`, `compterActifsParCategorie`, `dernieres`, `aReapprovisionner`, `compterClients`). | Mettre à jour la décision si la limite compte. |
+| 7 | Ventes simulées par catégorie (`ventesParCategorie()`) et ligne « Produit supprimé » | **Non implémentées.** Le graphique « Produits actifs par catégorie » compte les produits, pas les ventes. | Ouvert : à implémenter ou à retirer de la décision. |
+| 7 | Évolution datée par `paid_at` | Datée par `COALESCE(paid_at, created_at)`. | Écart mineur, sans effet sur les commandes payées. |
+| 8 | Une illustration SVG par code d'erreur, deux boutons « Accueil » et « Catalogue » | Une seule illustration (`_illustrations/flute_silencieuse.svg.twig`) pour tous les codes. Boutons « Retour à l'accueil » et « Découvrir le catalogue ». | Écart assumé. |

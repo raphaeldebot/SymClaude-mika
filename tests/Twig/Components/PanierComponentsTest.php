@@ -83,4 +83,29 @@ final class PanierComponentsTest extends WebTestCase
         $compteur = $this->createLiveComponent(CartCounterComponent::class, [], $client);
         self::assertMatchesRegularExpression('/badge[^>]*>3</', $compteur->render()->toString());
     }
+
+    public function testAjoutReussiAfficheUneCocheDansLeBoutonCompact(): void
+    {
+        $client = static::createClient();
+        $produit = ProductFactory::createOne(['stock' => 5]);
+        $id = $produit->getId()->toRfc4122();
+
+        $bouton = $this->createLiveComponent(AddToCartButtonComponent::class, ['produitId' => $id, 'compact' => true], $client);
+        self::assertStringNotContainsString('ajout-reussi', $bouton->render()->toString());
+
+        $bouton->call('ajouter');
+
+        self::assertStringContainsString('class="ajout-reussi"', $bouton->render()->toString());
+    }
+
+    public function testRuptureCompacteMentionneLaRuptureAvantLeBouton(): void
+    {
+        static::createClient();
+        $produit = ProductFactory::createOne(['stock' => 0]);
+
+        $html = $this->createLiveComponent(AddToCartButtonComponent::class, ['produitId' => $produit->getId()->toRfc4122(), 'compact' => true])
+            ->render()->toString();
+
+        self::assertLessThan(strpos($html, '<button'), strpos($html, 'Rupture de stock'));
+    }
 }

@@ -170,7 +170,7 @@ final class CataloguePrixTest extends WebTestCase
 
         $crawler = $client->request('GET', '/catalogue?q=a&prixMax=30');
         self::assertSelectorTextContains('.nb-resultats', 'jusqu\'à 30 €');
-        self::assertSame('a', $crawler->filter('form.filtres input[type="hidden"][name="q"]')->attr('value'));
+        self::assertSame('a', $crawler->filter('form.filtres input[type="search"][name="q"]')->attr('value'));
         self::assertSame('30', $crawler->filter('input#filtre-prix-max')->attr('value'));
     }
 }

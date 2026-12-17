@@ -1,0 +1,39 @@
+{# Bandeau d'en-tête du catalogue, d'une collection et de la recherche (composant Twig anonyme, un seul h1).
+   Props : titre ; surtitre ; description (texte lu en base, facultatif) ; compteur (phrase déjà formée, facultative) ; fil (liste de {libelle, href}, href nul = page courante) ;
+   images (noms de fichiers des produits, jusqu'à 3 : mosaïque ; vide = ornement seul) ; illustration (booléen : réserve la zone visuelle).
+   Aucun nom de collection ici : tout vient des données. Les images sont décoratives (alt vide), le contenu est dans le titre et la description. #}
+{% props titre, surtitre = '', description = null, compteur = null, fil = [], images = [], illustration = true %}
+<header{{ attributes.defaults({class: 'bandeau-collection' ~ (illustration ? ' bandeau-avec-visuel' : '')}) }}>
+    {% if fil %}
+        <nav class="fil-ariane" aria-label="Fil d'Ariane">
+            <ol>
+                {% for etape in fil %}
+                    {% if etape.href %}
+                        <li><a href="{{ etape.href }}">{{ etape.libelle }}</a></li>
+                    {% else %}
+                        <li><span aria-current="page">{{ etape.libelle }}</span></li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+        </nav>
+    {% endif %}
+    <div class="bandeau-texte">
+        {% if surtitre %}<p class="surtitre">{{ surtitre }}</p>{% endif %}
+        <h1>{{ titre }}</h1>
+        {% if description %}<p class="bandeau-description">{{ description }}</p>{% endif %}
+        {% if compteur %}<p class="bandeau-compteur">{{ compteur }}</p>{% endif %}
+    </div>
+    {% if illustration %}
+        <div class="bandeau-visuel" aria-hidden="true">
+            {% if images %}
+                <ul class="bandeau-mosaique bandeau-mosaique-{{ min(images|length, 3) }}">
+                    {% for image in images|slice(0, 3) %}
+                        <li><img src="{{ image|miniature_produit('product_thumb') }}" alt="" width="300" height="300" loading="lazy" decoding="async"></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="bandeau-decor">{{ include('_ornements/instruments.svg.twig') }}</div>
+            {% endif %}
+        </div>
+    {% endif %}
+</header>

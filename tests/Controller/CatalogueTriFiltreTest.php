@@ -46,7 +46,7 @@ final class CatalogueTriFiltreTest extends WebTestCase
         $crawler = $client->request('GET', '/catalogue/categorie/ocarina');
         self::assertSelectorTextContains('nav.categories a[aria-current="page"]', 'Ocarina');
         self::assertSelectorTextContains('.bandeau-collection h1', 'Ocarina');
-        self::assertSelectorTextContains('.bandeau-collection', '3 pièces');
+        self::assertSelectorTextContains('.nb-resultats', '3 pièces');
         self::assertCount(1, $crawler->filter('h1'));
     }
 

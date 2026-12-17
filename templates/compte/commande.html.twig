@@ -5,7 +5,30 @@
 {% block body %}
     {% set adresse = commande.shippingAddress %}
     <p class="fil-ariane"><a href="{{ path('app_compte') }}">Mon compte</a> &rsaquo; <a href="{{ path('app_compte_commandes') }}">Mes commandes</a> &rsaquo; Commande du {{ commande.createdAt|date('d/m/Y') }}</p>
+    {% if commande.status.value == 'pending_payment' %}
+        {% include '_partiels/etapes_commande.html.twig' with {etape: 3} only %}
+    {% elseif commande.status.value == 'paid' %}
+        {% include '_partiels/etapes_commande.html.twig' with {etape: 4} only %}
+    {% endif %}
     <h1>Commande du {{ commande.createdAt|date('d/m/Y à H:i') }}</h1>
+
+    {% if commande.status.value == 'paid' %}
+        <section class="bloc-issue bloc-issue-succes" aria-labelledby="titre-issue">
+            <h2 id="titre-issue">Paiement accepté (simulation)</h2>
+            <p>Merci pour votre commande ! Aucune somme n'a été réellement débitée. Un email de confirmation est envoyé à <strong>{{ commande.customerEmail }}</strong>.</p>
+            <p>Livraison à l'adresse indiquée ci-dessous, pour un total de <strong class="prix">{{ commande.totalInCents|prix }}</strong>.</p>
+        </section>
+    {% elseif commande.status.value == 'pending_payment' %}
+        <section class="bloc-issue bloc-issue-attente" aria-labelledby="titre-issue">
+            <h2 id="titre-issue">Paiement en attente</h2>
+            <p>Votre commande est enregistrée mais pas encore payée. Si le paiement a été refusé, vous pouvez le relancer.</p>
+        </section>
+    {% elseif commande.status.value == 'cancelled' %}
+        <section class="bloc-issue bloc-issue-annulee" aria-labelledby="titre-issue">
+            <h2 id="titre-issue">Commande annulée</h2>
+            <p>Cette commande a été annulée : rien n'a été débité. <a href="{{ path('app_catalogue') }}">Retourner au catalogue</a>.</p>
+        </section>
+    {% endif %}
 
     <dl>
         <dt>Statut</dt><dd>{% include 'compte/_statut.html.twig' with {statut: commande.status} only %}</dd>

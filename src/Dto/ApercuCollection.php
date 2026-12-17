@@ -14,6 +14,8 @@ final readonly class ApercuCollection
         public int $nombreProduits,
         /** Nom de fichier de l'image du produit actif le plus récent de la collection, ou null. */
         public ?string $image,
+        /** @var list<string> Jusqu'à 3 images (produits actifs les plus récents), la première étant `image` ; vide si aucune. */
+        public array $images = [],
     ) {
     }
 }

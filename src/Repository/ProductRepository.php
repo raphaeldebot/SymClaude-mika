@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\CritereCatalogue;
 use App\Entity\Category;
 use App\Entity\Product;
 use App\Enum\TriCatalogue;
@@ -33,19 +34,11 @@ class ProductRepository extends ServiceEntityRepository
      *
      * @return Paginator<Product>
      */
-    public function paginerActifs(
-        int $page,
-        int $parPage,
-        ?Category $categorie = null,
-        TriCatalogue $tri = TriCatalogue::Nouveautes,
-        bool $enStockSeulement = false,
-        ?string $recherche = null,
-        ?int $prixMinEnCentimes = null,
-        ?int $prixMaxEnCentimes = null,
-    ): Paginator {
+    public function paginerActifs(CritereCatalogue $critere, int $parPage): Paginator
+    {
         $qb = $this->creerQueryBuilderActifs()->addSelect('c');
 
-        match ($tri) {
+        match ($critere->tri) {
             TriCatalogue::Nouveautes => $qb->orderBy('p.createdAt', 'DESC'),
             TriCatalogue::PrixCroissant => $qb->orderBy('p.priceInCents', 'ASC')->addOrderBy('p.createdAt', 'DESC'),
             TriCatalogue::PrixDecroissant => $qb->orderBy('p.priceInCents', 'DESC')->addOrderBy('p.createdAt', 'DESC'),
@@ -53,25 +46,82 @@ class ProductRepository extends ServiceEntityRepository
         };
         // Départage final : pagination stable.
         $qb->addOrderBy('p.id', 'DESC')
-            ->setFirstResult(max(0, $page - 1) * $parPage)
+            ->setFirstResult(max(0, $critere->page - 1) * $parPage)
             ->setMaxResults($parPage);
 
-        if (null !== $categorie) {
-            $qb->andWhere('p.category = :categorie')->setParameter('categorie', $categorie->getId(), 'uuid');
+        if (null !== $critere->categorie) {
+            $qb->andWhere('p.category = :categorie')->setParameter('categorie', $critere->categorie->getId(), 'uuid');
         }
-        if ($enStockSeulement) {
+        if ($critere->enStock) {
             $qb->andWhere('p.stock > 0');
         }
         // Tranche de prix en centimes, bornes incluses, toujours en paramètres liés.
-        if (null !== $prixMinEnCentimes) {
-            $qb->andWhere('p.priceInCents >= :prixMin')->setParameter('prixMin', $prixMinEnCentimes);
+        if (null !== $critere->prixMinEnCentimes) {
+            $qb->andWhere('p.priceInCents >= :prixMin')->setParameter('prixMin', $critere->prixMinEnCentimes);
         }
-        if (null !== $prixMaxEnCentimes) {
-            $qb->andWhere('p.priceInCents <= :prixMax')->setParameter('prixMax', $prixMaxEnCentimes);
+        if (null !== $critere->prixMaxEnCentimes) {
+            $qb->andWhere('p.priceInCents <= :prixMax')->setParameter('prixMax', $critere->prixMaxEnCentimes);
         }
-        $this->appliquerRecherche($qb, $recherche);
+        $this->appliquerRecherche($qb, $critere->q);
 
         return new Paginator($qb, false);
+    }
+
+    /**
+     * Prix minimum et maximum (centimes) des produits actifs, de la catégorie si elle est donnée, en une requête ;
+     * null s'il n'y a aucun produit actif.
+     *
+     * @return array{min: int, max: int}|null
+     */
+    public function bornesPrix(?Category $categorie = null): ?array
+    {
+        $qb = $this->creerQueryBuilderActifs()->select('MIN(p.priceInCents) AS prixMin', 'MAX(p.priceInCents) AS prixMax');
+        if (null !== $categorie) {
+            $qb->andWhere('p.category = :categorie')->setParameter('categorie', $categorie->getId(), 'uuid');
+        }
+
+        /** @var array{prixMin: int|string|null, prixMax: int|string|null} $ligne */
+        $ligne = $qb->getQuery()->getSingleResult();
+        if (null === $ligne['prixMin'] || null === $ligne['prixMax']) {
+            return null;
+        }
+
+        return ['min' => (int) $ligne['prixMin'], 'max' => (int) $ligne['prixMax']];
+    }
+
+    /**
+     * Suggestions de la recherche de l'en-tête : produits actifs dont le nom ou celui de la catégorie contient chaque mot
+     * saisi (ET entre les mots) ; ceux dont le nom commence par la saisie d'abord, puis par nom.
+     * Une seule requête (catégorie chargée par jointure), bornée par $limite ; la saisie est toujours un paramètre lié.
+     * Accents et casse : assurés par la collation des colonnes (utf8mb4_uca1400_ai_ci, voir CollationRechercheTest).
+     *
+     * @return list<Product>
+     */
+    public function suggererParNom(string $q, int $limite): array
+    {
+        $q = trim($q);
+        $mots = preg_split('/\s+/u', $q, -1, \PREG_SPLIT_NO_EMPTY);
+        if (false === $mots || [] === $mots) {
+            return [];
+        }
+
+        $qb = $this->creerQueryBuilderActifs()
+            ->addSelect('c')
+            ->addSelect("CASE WHEN p.name LIKE :debut ESCAPE '!' THEN 0 ELSE 1 END AS HIDDEN rang")
+            ->setParameter('debut', self::echapperLike($q).'%')
+            ->orderBy('rang', 'ASC')
+            ->addOrderBy('p.name', 'ASC')
+            ->addOrderBy('p.id', 'ASC')
+            ->setMaxResults(max(1, $limite));
+        foreach (\array_slice($mots, 0, self::MOTS_RECHERCHE_MAX) as $i => $mot) {
+            $qb->andWhere(\sprintf("(p.name LIKE :mot%1\$d ESCAPE '!' OR c.name LIKE :mot%1\$d ESCAPE '!')", $i))
+                ->setParameter('mot'.$i, '%'.self::echapperLike($mot).'%');
+        }
+
+        /** @var list<Product> $produits */
+        $produits = $qb->getQuery()->getResult();
+
+        return $produits;
     }
 
     /**
@@ -202,26 +252,79 @@ class ProductRepository extends ServiceEntityRepository
         return 1 === $lignesAffectees;
     }
 
-    /** Nombre de produits en rupture (stock à 0), actifs ou non. */
-    public function compterEnRupture(): int
+    /**
+     * Indicateurs de stock en une requête (ADR 0007, § 7) : total, actifs, ruptures (actifs à stock 0)
+     * et stock faible (actifs avec 1 <= stock <= seuil, ruptures exclues).
+     *
+     * @return array{total: int, actifs: int, ruptures: int, faibles: int}
+     */
+    public function indicateursStock(int $seuil): array
     {
-        return (int) $this->createQueryBuilder('p')
-            ->select('COUNT(p.id)')
-            ->where('p.stock = 0')
+        /** @var array{total: int|string|null, actifs: int|string|null, ruptures: int|string|null, faibles: int|string|null} $ligne */
+        $ligne = $this->createQueryBuilder('p')
+            ->select(
+                'COUNT(p.id) AS total',
+                'SUM(CASE WHEN p.active = true THEN 1 ELSE 0 END) AS actifs',
+                'SUM(CASE WHEN p.active = true AND p.stock = 0 THEN 1 ELSE 0 END) AS ruptures',
+                'SUM(CASE WHEN p.active = true AND p.stock >= 1 AND p.stock <= :seuil THEN 1 ELSE 0 END) AS faibles',
+            )
+            ->setParameter('seuil', $seuil)
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleResult();
+
+        return [
+            'total' => (int) $ligne['total'],
+            'actifs' => (int) $ligne['actifs'],
+            'ruptures' => (int) $ligne['ruptures'],
+            'faibles' => (int) $ligne['faibles'],
+        ];
     }
 
-    /** Nombre de produits actifs dont le stock est inférieur ou égal au seuil. */
-    public function compterActifsStockFaible(int $seuil): int
+    /**
+     * Produits actifs en rupture ou à stock faible (stock <= seuil), du plus bas au plus haut puis par nom.
+     *
+     * @return list<array{id: Uuid, nom: string, categorie: string, stock: int}>
+     */
+    public function aReapprovisionner(int $seuil, int $limite): array
     {
-        return (int) $this->createQueryBuilder('p')
-            ->select('COUNT(p.id)')
+        /** @var list<array{id: Uuid, nom: string, categorie: string, stock: int}> $lignes */
+        $lignes = $this->createQueryBuilder('p')
+            ->select('p.id AS id', 'p.name AS nom', 'c.name AS categorie', 'p.stock AS stock')
+            ->join('p.category', 'c')
             ->where('p.active = true')
             ->andWhere('p.stock <= :seuil')
             ->setParameter('seuil', $seuil)
+            ->orderBy('p.stock', 'ASC')
+            ->addOrderBy('p.name', 'ASC')
+            ->setMaxResults($limite)
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getResult();
+
+        return $lignes;
+    }
+
+    /**
+     * Nombre de produits actifs par catégorie (les catégories sans produit actif sont absentes).
+     *
+     * @return list<array{categorie: string, produits: int}>
+     */
+    public function compterActifsParCategorie(): array
+    {
+        /** @var list<array{categorie: string, produits: int|string}> $lignes */
+        $lignes = $this->createQueryBuilder('p')
+            ->select('c.name AS categorie', 'COUNT(p.id) AS produits')
+            ->join('p.category', 'c')
+            ->where('p.active = true')
+            ->groupBy('c.id', 'c.name')
+            ->orderBy('produits', 'DESC')
+            ->addOrderBy('c.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(
+            static fn (array $l): array => ['categorie' => $l['categorie'], 'produits' => (int) $l['produits']],
+            $lignes,
+        );
     }
 
     /**
@@ -239,8 +342,14 @@ class ProductRepository extends ServiceEntityRepository
         $mots = preg_split('/\s+/u', $recherche, -1, \PREG_SPLIT_NO_EMPTY);
         foreach (\array_slice(false === $mots ? [] : $mots, 0, self::MOTS_RECHERCHE_MAX) as $i => $mot) {
             $qb->andWhere(\sprintf("(p.name LIKE :mot%1\$d ESCAPE '!' OR p.description LIKE :mot%1\$d ESCAPE '!')", $i))
-                ->setParameter('mot'.$i, '%'.strtr($mot, ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
+                ->setParameter('mot'.$i, '%'.self::echapperLike($mot).'%');
         }
+    }
+
+    /** Neutralise les jokers LIKE (% et _) et le caractère d'échappement (!) d'une saisie ; à utiliser avec ESCAPE '!'. */
+    public static function echapperLike(string $texte): string
+    {
+        return strtr($texte, ['!' => '!!', '%' => '!%', '_' => '!_']);
     }
 
     private function creerQueryBuilderActifs(): QueryBuilder

@@ -21,6 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
@@ -44,10 +45,11 @@ final class CategoryCrudController extends AbstractCrudController
             ->setEntityLabelInSingular('catégorie')
             ->setEntityLabelInPlural('Catégories')
             ->setDefaultSort(['name' => 'ASC'])
+            ->showEntityActionsInlined()
             ->setSearchFields(['name', 'description']);
     }
 
-    /** @var array<string, int>|null nombre de produits par catégorie, calculé une fois par requête */
+    /** @var array<string, array{total: int, actifs: int}>|null décomptes de produits par catégorie, calculés une fois par requête */
     private ?array $comptes = null;
 
     public function __construct(
@@ -58,9 +60,15 @@ final class CategoryCrudController extends AbstractCrudController
     /** Un seul GROUP BY pour toute la liste (au lieu d'une requête par ligne). */
     private function nombreDeProduits(Category $categorie): int
     {
+        return $this->decomptes($categorie)['total'];
+    }
+
+    /** @return array{total: int, actifs: int} */
+    private function decomptes(Category $categorie): array
+    {
         $this->comptes ??= $this->categories->compterProduitsParCategorie();
 
-        return $this->comptes[$categorie->getId()->toRfc4122()] ?? 0;
+        return $this->comptes[$categorie->getId()->toRfc4122()] ?? ['total' => 0, 'actifs' => 0];
     }
 
     /**
@@ -84,8 +92,24 @@ final class CategoryCrudController extends AbstractCrudController
     {
         // Suppression par lot désactivée ; suppression unitaire masquée pour une catégorie non vide
         // (et refusée côté serveur dans deleteEntity(), ADR 0005 décision 8).
+        // Collection publique (nouvel onglet) et liste des produits du back-office filtrée sur la catégorie.
+        $voirCollection = Action::new('voirCollection', 'Voir la collection', 'fa fa-arrow-up-right-from-square')
+            ->linkToUrl(fn (Category $categorie): string => $this->generateUrl('app_catalogue_categorie', ['slug' => $categorie->getSlug()]))
+            ->setHtmlAttributes(['target' => '_blank', 'rel' => 'noopener noreferrer']);
+        $voirProduits = Action::new('voirProduits', 'Voir les produits', 'fa fa-flask')
+            ->linkToUrl(fn (Category $categorie): string => $this->container->get(AdminUrlGeneratorInterface::class)
+                ->unsetAll()
+                ->setController(ProductCrudController::class)
+                ->setAction(Action::INDEX)
+                ->set('filters', ['category' => ['comparison' => '=', 'value' => $categorie->getId()->toRfc4122()]])
+                ->generateUrl());
+
         return $actions
             ->disable(Action::BATCH_DELETE)
+            ->add(Crud::PAGE_INDEX, $voirProduits)
+            ->add(Crud::PAGE_INDEX, $voirCollection)
+            ->add(Crud::PAGE_DETAIL, $voirProduits)
+            ->add(Crud::PAGE_DETAIL, $voirCollection)
             ->update(Crud::PAGE_INDEX, Action::DELETE, fn (Action $action): Action => $action
                 ->displayIf(fn (Category $categorie): bool => 0 === $this->nombreDeProduits($categorie)))
             ->update(Crud::PAGE_DETAIL, Action::DELETE, fn (Action $action): Action => $action
@@ -120,12 +144,20 @@ final class CategoryCrudController extends AbstractCrudController
             ->setHelp('Laisser vide : calculé depuis le nom à la création, puis figé.')
             ->hideOnIndex();
 
+        // Description : tronquée en liste, complète en fiche et en formulaire.
         yield TextareaField::new('description', 'Description')
             ->setRequired(false)
-            ->hideOnIndex();
+            ->setMaxLength(90);
 
         yield IntegerField::new('products', 'Produits')
             ->formatValue(fn (mixed $valeur, Category $categorie): int => $this->nombreDeProduits($categorie))
+            ->onlyOnIndex();
+
+        // Colonne calculée : EasyAdmin n'applique formatValue() qu'à un champ dont la propriété est lisible (un champ
+        // virtuel s'afficherait « Inaccessible »). Le slug sert de support ; sa valeur est remplacée par le décompte.
+        yield TextField::new('slug', 'Actifs')
+            ->formatValue(fn (mixed $valeur, Category $categorie): string => (string) $this->decomptes($categorie)['actifs'])
+            ->setSortable(false)
             ->onlyOnIndex();
 
         yield DateTimeField::new('createdAt', 'Créée le')->hideOnForm();

@@ -75,7 +75,7 @@ final class SecuriteControllerTest extends WebTestCase
         UserFactory::createOne(['email' => 'client@example.com']);
         $this->seConnecter($client, 'client@example.com', 'motdepasse');
         $client->followRedirect();
-        $client->submitForm('Déconnexion');
+        $client->submitForm('Se déconnecter');
 
         self::assertResponseRedirects('/catalogue');
         $client->request('GET', '/compte');

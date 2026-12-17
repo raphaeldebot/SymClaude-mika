@@ -143,4 +143,14 @@ final class IdentiteVisuelleGardeFousTest extends TestCase
 
         self::assertSame([], $fautifs, 'La couleur bois ne doit pas servir de couleur de texte (contraste insuffisant).');
     }
+
+    public function testTitreDeCarteNEstJamaisTronque(): void
+    {
+        foreach ((new Finder())->files()->in(self::RACINE.'/assets/styles')->name('*.css') as $fichier) {
+            preg_match_all('/\.carte-titre\s*\{([^}]*)\}/', $fichier->getContents(), $blocs);
+            foreach ($blocs[1] as $declarations) {
+                self::assertStringNotContainsString('line-clamp', $declarations, $fichier->getFilename().' : les titres de carte s\'affichent en entier.');
+            }
+        }
+    }
 }

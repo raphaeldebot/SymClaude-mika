@@ -47,9 +47,10 @@
 
                 <div class="panneau" id="navigation-principale" data-menu-target="panneau">
                     {# Recherche : formulaire GET classique, fonctionne sans JavaScript #}
-                    <form class="recherche" role="search" method="get" action="{{ path('app_catalogue') }}">
-                        <label class="sr-only" for="recherche-entete">Rechercher une flûte</label>
-                        <input type="search" id="recherche-entete" name="q" value="{{ recherche|default('') }}" maxlength="80" placeholder="Rechercher une flûte" autocomplete="off" enterkeyhint="search">
+                    <form class="recherche" role="search" method="get" action="{{ path('app_catalogue') }}"
+                          data-controller="recherche" data-action="live:connect->recherche#surConnexionLive">
+                        {# Composant Live : suggestions pendant la frappe ; sans JavaScript, le champ GET classique suffit #}
+                        <twig:RechercheEntete :q="recherche|default('')" />
                         <button type="submit" class="bouton-recherche">
                             <svg class="icone-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
                             <span class="sr-only">Rechercher</span>
@@ -62,35 +63,20 @@
                         {% for collection in collectionsNav %}
                             {{ nav.lien(path('app_catalogue_categorie', {slug: collection.slug}), collection.name, slugNavCourant is not null and slugNavCourant == collection.slug) }}
                         {% endfor %}
+                        {{ nav.lien(path('app_guide'), 'Guide', 'app_guide' == routeCourante) }}
                     </nav>
 
-                    <nav class="navigation navigation-compte" aria-label="Compte">
-                        {% if estConnecte %}
-                            <span class="salutation">{{ include('_partiels/icone_utilisateur.html.twig') }}<span>Bonjour{{ app.user.firstName|default('') is not empty ? ', ' ~ app.user.firstName : '' }}</span></span>
-                            {% if is_granted('ROLE_ADMIN') %}
-                                {{ nav.lien(path('admin'), 'Administration', routeCourante starts with 'admin') }}
-                            {% endif %}
-                            {{ nav.lien(path('app_compte'), 'Mon compte', 'app_compte' == routeCourante) }}
-                            {{ nav.lien(path('app_compte_commandes'), 'Mes commandes', routeCourante starts with 'app_compte_commande') }}
-                            <form method="post" action="{{ path('app_deconnexion') }}" class="form-deconnexion">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}" data-controller="csrf-protection">
-                                <button type="submit">Déconnexion</button>
-                            </form>
-                        {% else %}
-                            <span class="salutation">{{ include('_partiels/icone_utilisateur.html.twig') }}</span>
-                            {{ nav.lien(path('app_connexion'), 'Se connecter', 'app_connexion' == routeCourante) }}
-                            {{ nav.lien(path('app_inscription'), 'Créer un compte', 'app_inscription' == routeCourante) }}
-                        {% endif %}
-                    </nav>
+                    {{ include('_partiels/menu_utilisateur.html.twig') }}
                 </div>
 
                 <div class="entete-actions">
                     {% block nav_panier %}<twig:CartCounter :actif="'app_panier' == routeCourante" />{% endblock %}
                     <button type="button" class="bouton-son" data-controller="son-interrupteur"
                             data-action="click->son-interrupteur#basculer"
-                            aria-pressed="false" aria-label="Activer les sons" title="Activer les sons">
+                            aria-pressed="false" title="Activer les sons">
                         <svg class="icone-son-coupe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
                         <svg class="icone-son-actif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+                        <span class="bouton-son-texte">Son <span data-son-interrupteur-target="etat">coupé</span></span>
                     </button>
                 </div>
             </div>
@@ -102,7 +88,7 @@
                 <div class="conteneur zone-flash">
                     {% for type, messages in messagesFlash %}
                         {% for message in messages %}
-                            <p class="flash flash-{{ type }}" role="status">{{ message }}</p>
+                            <p class="flash flash-{{ type }}" role="{{ 'error' == type ? 'alert' : 'status' }}">{{ message }}</p>
                         {% endfor %}
                     {% endfor %}
                 </div>
@@ -111,44 +97,53 @@
         </main>
 
         <footer class="pied">
-            <div class="conteneur pied-contenu">
-                <div class="pied-marque">
-                    {{ include('_partiels/logo.html.twig') }}
-                    <div>
-                        <span class="pied-nom">{{ nom_boutique }}</span>
-                        <span class="pied-signature">{{ signature_boutique }}</span>
-                    </div>
-                </div>
+            <div class="conteneur pied-grille">
+                <section class="pied-colonne pied-presentation" aria-labelledby="pied-titre-marque">
+                    <h2 class="pied-titre pied-marque" id="pied-titre-marque">
+                        {{ include('_partiels/logo.html.twig') }}
+                        <span>
+                            <span class="pied-nom">{{ nom_boutique }}</span>
+                            <span class="pied-signature">{{ signature_boutique }}</span>
+                        </span>
+                    </h2>
+                    <p>Flûtes de collection, ocarinas et pipeaux, présentés avec soin pour les passionnés de musique.</p>
+                    <p>Le catalogue et les commandes de ce site servent à illustrer un projet de démonstration.</p>
+                </section>
 
-                <div class="pied-navigations">
-                    <nav aria-label="Pied de page : boutique">
-                        <p class="pied-titre" aria-hidden="true">La boutique</p>
+                <nav class="pied-colonne" aria-labelledby="pied-titre-boutique">
+                    <h2 class="pied-titre" id="pied-titre-boutique">La boutique</h2>
+                    <ul>
+                        <li>{{ nav.lien(path('app_accueil'), 'Accueil', 'app_accueil' == routeCourante) }}</li>
+                        <li>{{ nav.lien(path('app_catalogue'), 'Catalogue', routeCourante in ['app_catalogue', 'app_produit']) }}</li>
+                        {% for collection in collectionsNav %}
+                            <li>{{ nav.lien(path('app_catalogue_categorie', {slug: collection.slug}), collection.name, slugNavCourant is not null and slugNavCourant == collection.slug) }}</li>
+                        {% endfor %}
+                        <li>{{ nav.lien(path('app_panier'), 'Panier', 'app_panier' == routeCourante) }}</li>
+                    </ul>
+                </nav>
+
+                <nav class="pied-colonne" aria-labelledby="pied-titre-compte">
+                    <h2 class="pied-titre" id="pied-titre-compte">Votre compte</h2>
+                    <ul>
+                        {% if estConnecte %}
+                            <li>{{ nav.lien(path('app_compte'), 'Mon compte', 'app_compte' == routeCourante) }}</li>
+                            <li>{{ nav.lien(path('app_compte_commandes'), 'Mes commandes', routeCourante starts with 'app_compte_commande') }}</li>
+                        {% else %}
+                            <li>{{ nav.lien(path('app_connexion'), 'Se connecter', 'app_connexion' == routeCourante) }}</li>
+                            <li>{{ nav.lien(path('app_inscription'), 'Créer un compte', 'app_inscription' == routeCourante) }}</li>
+                        {% endif %}
+                    </ul>
+                </nav>
+
+                <div class="pied-colonne">
+                    <h2 class="pied-titre" id="pied-titre-infos">Informations</h2>
+                    <nav aria-labelledby="pied-titre-infos">
                         <ul>
-                            <li>{{ nav.lien(path('app_accueil'), 'Accueil', 'app_accueil' == routeCourante) }}</li>
-                            <li>{{ nav.lien(path('app_catalogue'), 'Catalogue', routeCourante in ['app_catalogue', 'app_produit']) }}</li>
-                            {% for collection in collectionsNav %}
-                                <li>{{ nav.lien(path('app_catalogue_categorie', {slug: collection.slug}), collection.name, slugNavCourant is not null and slugNavCourant == collection.slug) }}</li>
-                            {% endfor %}
                             <li>{{ nav.lien(path('app_guide'), 'Bien choisir sa flûte', 'app_guide' == routeCourante) }}</li>
-                            <li>{{ nav.lien(path('app_panier'), 'Panier', 'app_panier' == routeCourante) }}</li>
                         </ul>
                     </nav>
-                    <nav aria-label="Pied de page : compte">
-                        <p class="pied-titre" aria-hidden="true">Votre compte</p>
-                        <ul>
-                            {% if estConnecte %}
-                                <li>{{ nav.lien(path('app_compte'), 'Mon compte', 'app_compte' == routeCourante) }}</li>
-                                <li>{{ nav.lien(path('app_compte_commandes'), 'Mes commandes', routeCourante starts with 'app_compte_commande') }}</li>
-                            {% else %}
-                                <li>{{ nav.lien(path('app_connexion'), 'Se connecter', 'app_connexion' == routeCourante) }}</li>
-                                <li>{{ nav.lien(path('app_inscription'), 'Créer un compte', 'app_inscription' == routeCourante) }}</li>
-                            {% endif %}
-                        </ul>
-                    </nav>
+                    <p class="pied-mention">Projet e-commerce de démonstration : aucun paiement réel, aucune commande n'est livrée.</p>
                 </div>
-
-                <div class="pied-ornement">{{ include('_ornements/filet.svg.twig') }}</div>
-                <p class="pied-mention">{{ nom_boutique }} est une boutique de démonstration : aucune vente réelle.</p>
             </div>
         </footer>
     </body>

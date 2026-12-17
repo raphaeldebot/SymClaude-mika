@@ -167,7 +167,8 @@ final class CatalogueControllerTest extends WebTestCase
     public function testRechercheLimiteA60ParMinuteEtParIp(): void
     {
         $this->viderLimiteurs();
-        $client = static::createClient();
+        // debug=false : le 429 est rendu par la page d'erreur du projet (error429), pas par la page technique de dev.
+        $client = static::createClient(['debug' => false]);
 
         // 59 recherches consommées directement sur la clé que le contrôleur dérive de l'IP du client
         // (127.0.0.1) : 61 requêtes HTTP durent plus d'une minute sur un poste lent (~2 s par page),
@@ -185,7 +186,8 @@ final class CatalogueControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(429);
         self::assertTrue($client->getResponse()->headers->has('Retry-After'));
         self::assertGreaterThanOrEqual(1, (int) $client->getResponse()->headers->get('Retry-After'));
-        self::assertStringContainsString('Trop de recherches', (string) $client->getResponse()->getContent());
+        self::assertSelectorTextContains('h1', 'Un peu de souffle');
+        self::assertSelectorExists('main.page-erreur a[href="/catalogue"]');
 
         // La limite vise la recherche seule : le catalogue sans « q » reste accessible.
         $client->request('GET', '/catalogue');
