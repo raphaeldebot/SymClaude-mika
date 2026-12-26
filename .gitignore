@@ -5,6 +5,12 @@
 .env.local
 .env.local.php
 .env.*.local
+# Variables de préproduction remplies (écrites par Dokploy sur le serveur)
+/deploy/preprod/.env
+# Exports de base et archives (préproduction)
+*.sql
+*.sql.gz
+*.tar.gz
 
 # Dépendances et fichiers générés par Symfony
 /vendor/

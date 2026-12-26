@@ -26,7 +26,7 @@ final class InscriptionService
 
     /**
      * Consomme une CRÉATION de compte (formulaire valide) ou une tentative sur un email déjà pris :
-     * plafond strict (5 par heure et par IP), identique à la protection historique contre l'énumération.
+     * plafond strict (30 par heure et par IP), identique à la protection historique contre l'énumération.
      *
      * @throws TropDInscriptionsException si la limite est dépassée
      */
@@ -37,7 +37,7 @@ final class InscriptionService
 
     /**
      * Consomme une soumission INVALIDE (faute de frappe, mot de passe refusé…) : plafond plus large
-     * (20 par heure et par IP) pour ne pas bloquer un visiteur de bonne foi.
+     * (120 par heure et par IP) pour ne pas bloquer un visiteur de bonne foi.
      *
      * @throws TropDInscriptionsException si la limite est dépassée
      */

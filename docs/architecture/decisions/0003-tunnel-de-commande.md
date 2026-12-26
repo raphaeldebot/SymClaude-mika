@@ -65,3 +65,12 @@ Contraintes techniques constatées :
 1. **Pays livrés** : **Belgique seule** (code postal à 4 chiffres). Les langues prévues (en, de, nl) pourront suggérer d'autres pays plus tard : ajout d'un cas dans `PaysLivraison` et de sa règle de code postal, sans migration.
 2. **Téléphone du destinataire** : non modélisé, pas de champ.
 3. **Bouton et CGV** : libellé « Commander avec obligation de paiement » ; pas de case CGV pour l'instant (à ajouter quand une page de CGV existera).
+
+## Note du 2026-12-26 : plafonds de commande
+
+La préproduction est ouverte à tous avec le paiement factice : sans plafond, un seul compte pouvait vider le stock en moins d'une heure.
+
+- **20 unités au plus par commande**, tous produits confondus (`CommandeService::UNITES_MAX_PAR_COMMANDE`), en plus du plafond de 10 par ligne. Le contrôle de référence est dans `CommandeService::passer()` (réponse 422, panier intact, aucune quantité réduite d'office) ; le panier et la page de commande annoncent le dépassement et désactivent le bouton.
+- **Limiteurs** : `commande` (10 par heure et par compte, existant), `commande_jour` (10 par jour et par compte) et `commande_jour_ip` (100 par jour et par IP, `CleLimiteur`, large pour une classe qui partage une adresse). Dépassement : message flash et redirection vers le panier, comme pour la limite horaire.
+- Chaque tentative qui atteint `passer()` consomme un jeton, même refusée ensuite (comportement déjà en place pour la limite horaire). Les limites par compte sont vérifiées avant celle par IP.
+

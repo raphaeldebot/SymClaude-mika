@@ -13,3 +13,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: "deps"
+  - package-ecosystem: docker
+    directories:
+      - /docker/prod
+      - /docker/php
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps"

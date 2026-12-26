@@ -7,8 +7,10 @@ namespace App\Tests\Controller;
 use App\Entity\User;
 use App\Factory\UserFactory;
 use App\Repository\UserRepository;
+use App\Service\CleLimiteur;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -23,6 +25,14 @@ final class SecuriteControllerTest extends WebTestCase
         self::bootKernel();
         static::getContainer()->get('cache.rate_limiter')->clear();
         self::ensureKernelShutdown();
+    }
+
+    /** Préconsomme des jetons du limiteur réel pour l'IP du client de test. */
+    private function preconsommer(string $limiteur, int $jetons): void
+    {
+        $fabrique = static::getContainer()->get('limiter.'.$limiteur);
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $fabrique);
+        self::assertTrue($fabrique->create(CleLimiteur::depuisIp('127.0.0.1'))->consume($jetons)->isAccepted());
     }
 
     private function seConnecter(KernelBrowser $client, string $email, string $motDePasse): void
@@ -157,11 +167,10 @@ final class SecuriteControllerTest extends WebTestCase
     public function testInscriptionLimiteSoumissionsInvalides(): void
     {
         $client = static::createClient();
-        // 20 fautes de saisie par heure et par IP sont tolérées (plafond plus large que celui des créations).
-        for ($i = 0; $i < 20; ++$i) {
-            $this->soumettreInscription($client, ['inscription[confirmation]' => 'Autre-Valeur-2026!y']);
-            self::assertResponseStatusCodeSame(422);
-        }
+        // 120 fautes de saisie par heure et par IP sont tolérées (plafond plus large que celui des créations).
+        $this->preconsommer('inscription_invalide', 119);
+        $this->soumettreInscription($client, ['inscription[confirmation]' => 'Autre-Valeur-2026!y']);
+        self::assertResponseStatusCodeSame(422);
         $this->soumettreInscription($client, ['inscription[confirmation]' => 'Autre-Valeur-2026!y']);
 
         self::assertResponseStatusCodeSame(429);
@@ -170,15 +179,23 @@ final class SecuriteControllerTest extends WebTestCase
         self::assertTrue($client->getResponse()->headers->has('Retry-After'));
     }
 
+    public function testTrentiemeInscriptionDeLHeureAccepteeDepuisUneMemeIp(): void
+    {
+        $client = static::createClient();
+        $this->preconsommer('inscription', 29);
+        $this->soumettreInscription($client);
+
+        self::assertResponseRedirects('/catalogue');
+    }
+
     public function testSondageDEmailExistantLimiteAvecLePlafondStrict(): void
     {
         $client = static::createClient();
         UserFactory::createOne(['email' => 'nouveau@example.com']);
-        for ($i = 0; $i < 5; ++$i) {
-            $this->soumettreInscription($client);
-            self::assertResponseStatusCodeSame(422);
-            self::assertSelectorTextContains('body', 'Un compte existe déjà avec cet email.');
-        }
+        $this->preconsommer('inscription', 29);
+        $this->soumettreInscription($client);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('body', 'Un compte existe déjà avec cet email.');
         $this->soumettreInscription($client);
 
         self::assertResponseStatusCodeSame(429);
@@ -206,10 +223,7 @@ final class SecuriteControllerTest extends WebTestCase
     {
         $client = static::createClient();
         UserFactory::createOne(['email' => 'nouveau@example.com']);
-        for ($i = 0; $i < 5; ++$i) {
-            $this->soumettreInscription($client);
-            self::assertResponseStatusCodeSame(422);
-        }
+        $this->preconsommer('inscription', 30);
 
         // Formulaire valide (email pris ou libre) et formulaire invalide (email pris ou libre) : toujours 429.
         $cas = [

@@ -21,7 +21,7 @@ Lecture du code, du `vendor/` du conteneur `php` et de la base de dev **en lectu
 | Formulaire de recherche `GET` dans l'en-tête, utilisable sans JavaScript | **existe** | `templates/base.html.twig` l. 50-57 ; testé par `NavigationEtPiedTest::testRechercheDeLEnTeteFonctionneSansJavaScript` |
 | Recherche par mots (`LIKE`, jokers échappés, 6 mots au plus, paramètres liés) | **existe** | `src/Repository/ProductRepository.php` l. 232-244 |
 | Insensibilité aux accents et à la casse | **existe de fait** : collation `utf8mb4_uca1400_ai_ci` sur `product.name`, `product.description` et `category.name` (`LIKE '%ceramique%'` trouve « céramique », vérifié). La collation vient du serveur MariaDB 11.4, non d'une migration. | `information_schema.COLUMNS` |
-| Limiteur `recherche` (60/min/IP) | **existe** ; le 429 est en **texte brut** | `src/Controller/CatalogueController.php` l. 70-88 |
+| Limiteur `recherche` (300/min/IP depuis le 2026-12-26) | **existe** ; le 429 est en **texte brut** | `src/Controller/CatalogueController.php` l. 70-88 |
 | Suggestions, combobox, Live Component, croix d'effacement, navigation au clavier, suggestions de catégories, états de chargement et vide, tolérance aux fautes | **manque** | — |
 | Index plein texte | absent (index de `product` : `PRIMARY`, `(is_active, created_at)`, `category_id`) | base |
 
