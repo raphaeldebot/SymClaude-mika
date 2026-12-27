@@ -164,20 +164,20 @@ final class CatalogueControllerTest extends WebTestCase
         }
     }
 
-    public function testRechercheLimiteA60ParMinuteEtParIp(): void
+    public function testRechercheLimiteA300ParMinuteEtParIp(): void
     {
         $this->viderLimiteurs();
         $client = static::createClient();
 
-        // 59 recherches consommées directement sur la clé que le contrôleur dérive de l'IP du client
-        // (127.0.0.1) : 61 requêtes HTTP durent plus d'une minute sur un poste lent (~2 s par page),
-        // et la fenêtre glissante d'une minute laisse alors passer la 61e. Le test ne dépend plus de
+        // 299 recherches consommées directement sur la clé que le contrôleur dérive de l'IP du client
+        // (127.0.0.1) : 301 requêtes HTTP durent bien plus d'une minute sur un poste lent (~2 s par page),
+        // et la fenêtre glissante d'une minute laisse alors passer la 301e. Le test ne dépend plus de
         // la vitesse de la machine.
         $limiteur = static::getContainer()->get('limiter.recherche');
         self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiteur);
-        self::assertTrue($limiteur->create(CleLimiteur::depuisIp('127.0.0.1'))->consume(59)->isAccepted());
+        self::assertTrue($limiteur->create(CleLimiteur::depuisIp('127.0.0.1'))->consume(299)->isAccepted());
 
-        // La 60e recherche, faite en HTTP, est encore acceptée ; la 61e est refusée.
+        // La 300e recherche, faite en HTTP, est encore acceptée ; la 301e est refusée.
         $client->request('GET', '/catalogue?q=flute');
         self::assertResponseIsSuccessful();
 

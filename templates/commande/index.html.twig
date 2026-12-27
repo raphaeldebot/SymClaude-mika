@@ -26,6 +26,8 @@
         <p class="flash flash-error" role="alert">Le formulaire contient des erreurs : corrigez les champs signalés.</p>
     {% endif %}
 
+    {{ include('_partiels/plafond_commande.html.twig', {nombre: recapitulatif.nombreArticles}, with_context: false) }}
+
     <section aria-labelledby="titre-recap">
         <h2 id="titre-recap">Récapitulatif</h2>
         <ul class="lignes-panier">
@@ -107,7 +109,8 @@
                 </select>
             </div>
 
-            <button type="submit">Commander avec obligation de paiement</button>
+            {% set tropDArticles = recapitulatif.nombreArticles > constant('App\\Service\\CommandeService::UNITES_MAX_PAR_COMMANDE') %}
+            <button type="submit"{% if tropDArticles %} disabled aria-describedby="plafond-commande"{% endif %}>Commander avec obligation de paiement</button>
         </form>
     </section>
 {% endblock %}

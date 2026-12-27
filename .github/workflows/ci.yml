@@ -118,3 +118,37 @@ jobs:
 
       - name: Tests PHPUnit
         run: php bin/phpunit
+
+  images-preprod:
+    name: Images et compose de préproduction
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Valeurs factices : rien n'est démarré ni publié, aucun secret n'est nécessaire.
+    env:
+      COMPOSE_FILE: deploy/preprod/compose.yaml
+      COMPOSE_PROJECT_NAME: sylphea-ci
+      DOMAINE: ci.example.test
+      APP_SECRET: valeur-factice-de-ci-sans-aucune-portee-0000
+      DB_PASSWORD: factice
+      DB_ROOT_PASSWORD: factice
+      PROXY_CIDR: 172.16.0.0/24
+      PAIEMENT_FACTICE_AUTORISE: "false"
+
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Validation du compose
+        run: docker compose config --quiet
+
+      - name: Construction des images (cibles app et web)
+        run: docker compose build
+
+      - name: Configuration nginx
+        run: docker compose run --rm --no-deps web nginx -t
+
+      - name: Démarrage de l'application (contrôle de l'environnement et console en prod)
+        run: docker compose run --rm --no-deps php php bin/console about

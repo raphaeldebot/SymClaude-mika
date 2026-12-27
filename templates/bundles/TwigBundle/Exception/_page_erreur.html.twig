@@ -15,6 +15,7 @@
         <link rel="stylesheet" href="{{ asset('styles/base.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/composants.css') }}">
         <link rel="stylesheet" href="{{ asset('styles/pages.css') }}">
+        {{ include('_partiels/matomo.html.twig', with_context: false) }}
     </head>
     <body>
         <main id="contenu" class="conteneur page page-erreur">

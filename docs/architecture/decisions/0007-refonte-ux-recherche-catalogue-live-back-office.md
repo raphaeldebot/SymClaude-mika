@@ -11,7 +11,7 @@ L'utilisateur demande une refonte UX/UI du front-office et du back-office. Les p
 
 Constats vérifiés le 2026-12-13 (code, `vendor/` du conteneur `php`, base de dev en lecture seule) :
 
-- **Recherche actuelle** : formulaire GET de l'en-tête vers `/catalogue?q=` (`templates/base.html.twig`, l. 50-57) ; `ProductRepository::appliquerRecherche()` fait un `LIKE` par mot (6 au plus) sur `name` et `description`, avec les jokers échappés ; limiteur `recherche` (60/min/IP) dans `CatalogueController::limiterRecherche()`, qui renvoie un 429 en **texte brut**.
+- **Recherche actuelle** : formulaire GET de l'en-tête vers `/catalogue?q=` (`templates/base.html.twig`, l. 50-57) ; `ProductRepository::appliquerRecherche()` fait un `LIKE` par mot (6 au plus) sur `name` et `description`, avec les jokers échappés ; limiteur `recherche` (300/min/IP, porté de 60 à 300 le 2026-12-26) dans `CatalogueController::limiterRecherche()`, qui renvoie un 429 en **texte brut**.
 - **Collation** : `product.name`, `product.description` et `category.name` sont en `utf8mb4_uca1400_ai_ci` (collation par défaut de MariaDB 11.4, ni fixée par une migration ni par `doctrine.yaml`). `LIKE '%ceramique%'` trouve déjà « céramique » : la recherche est **insensible aux accents et à la casse sans colonne normalisée**.
 - **Index de `product`** : `PRIMARY`, `(is_active, created_at)`, `category_id`. Aucun index plein texte. 18 produits, dont 17 actifs ; prix actifs de 600 à 34 900 centimes.
 - **Live Component 3.8.1** : `UrlMapping` n'a que `as` et `mapPath` ; `live_controller.js` (l. 1752) met l'URL à jour par `history.replaceState()` uniquement. Il n'existe **aucune option `pushState`**.

@@ -1,0 +1,37 @@
+{# Mesure d'audience Matomo (site n° 7). Inclus dans le <head> des trois socles : boutique, pages d'erreur, administration.
+   Turbo ne réexécute pas un script identique du <head> et remplace le <body> à chaque navigation : le second bloc
+   compte donc les pages suivantes et rebranche le suivi des liens. Sans Turbo (administration, erreurs), il reste inactif. #}
+<!-- Matomo -->
+<script>
+  var _paq = window._paq = window._paq || [];
+  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//matomo.cf2m.tech/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '7']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+  (function() {
+    var adresse = function() { return location.href.split('#')[0]; };
+    var precedente = adresse(), corps = null;
+    /* Émis aussi au premier chargement : même adresse, donc pas de double comptage */
+    document.addEventListener('turbo:load', function() {
+      var courante = adresse();
+      if (courante === precedente) { return; }
+      _paq.push(['setReferrerUrl', precedente]);
+      _paq.push(['setCustomUrl', courante]);
+      _paq.push(['setDocumentTitle', document.title]);
+      _paq.push(['trackPageView']);
+      precedente = courante;
+    });
+    document.addEventListener('turbo:render', function() {
+      if (corps === document.body) { return; }
+      corps = document.body;
+      _paq.push(['addListener', corps]);
+    });
+  })();
+</script>
+<!-- End Matomo Code -->

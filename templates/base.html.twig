@@ -17,6 +17,7 @@
         {% block javascripts %}
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
+        {{ include('_partiels/matomo.html.twig', with_context: false) }}
     </head>
     <body>
         <a class="lien-evitement" href="#contenu">Aller au contenu</a>

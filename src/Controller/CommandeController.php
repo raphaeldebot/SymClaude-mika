@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\RecapitulatifPanier;
 use App\Dto\ValidationCommande;
 use App\Entity\User;
 use App\Enum\PaysLivraison;
 use App\Exception\PanierModifieException;
 use App\Exception\PanierVideException;
+use App\Exception\TropDArticlesException;
 use App\Exception\TropDeCommandesException;
 use App\Service\CommandeService;
 use App\Service\PaiementService;
@@ -68,27 +70,35 @@ final class CommandeController extends AbstractController
             $this->addFlash('warning', $exception->getMessage());
 
             return $this->redirectToRoute('app_panier');
-        } catch (TropDeCommandesException) {
-            $this->addFlash('warning', 'Vous avez passé trop de commandes en peu de temps : réessayez dans une heure.');
+        } catch (TropDeCommandesException $exception) {
+            $this->addFlash('warning', $exception->getMessage());
 
             return $this->redirectToRoute('app_panier');
         } catch (PanierModifieException $exception) {
-            return $this->render('commande/index.html.twig', [
-                'recapitulatif' => $exception->recapitulatif,
-                'valeurs' => [
-                    'nomDestinataire' => $donnees->nomDestinataire,
-                    'ligne1' => $donnees->ligne1,
-                    'ligne2' => $donnees->ligne2 ?? '',
-                    'codePostal' => $donnees->codePostal,
-                    'ville' => $donnees->ville,
-                    'pays' => $donnees->pays,
-                ],
-                'erreurs' => [],
-                'pays' => PaysLivraison::cases(),
-            ], new Response(status: Response::HTTP_CONFLICT));
+            return $this->reafficher($exception->recapitulatif, $donnees, Response::HTTP_CONFLICT);
+        } catch (TropDArticlesException $exception) {
+            return $this->reafficher($exception->recapitulatif, $donnees, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         // Le client est envoyé vers la passerelle active (page de banque factice par défaut).
         return $this->redirect($this->paiementService->demarrer($commande), Response::HTTP_SEE_OTHER);
+    }
+
+    /** Réaffiche la page de commande en conservant l'adresse saisie. */
+    private function reafficher(RecapitulatifPanier $recapitulatif, ValidationCommande $donnees, int $statut): Response
+    {
+        return $this->render('commande/index.html.twig', [
+            'recapitulatif' => $recapitulatif,
+            'valeurs' => [
+                'nomDestinataire' => $donnees->nomDestinataire,
+                'ligne1' => $donnees->ligne1,
+                'ligne2' => $donnees->ligne2 ?? '',
+                'codePostal' => $donnees->codePostal,
+                'ville' => $donnees->ville,
+                'pays' => $donnees->pays,
+            ],
+            'erreurs' => [],
+            'pays' => PaysLivraison::cases(),
+        ], new Response(status: $statut));
     }
 }

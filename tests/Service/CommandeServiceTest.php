@@ -36,6 +36,8 @@ final class CommandeServiceTest extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        // Sans requête HTTP, toutes les commandes partagent la clé IP « inconnue » : quota remis à zéro.
+        self::getContainer()->get('cache.rate_limiter')->clear();
         $this->preparerSession();
     }
 

@@ -1,0 +1,184 @@
+# Préproduction (Dokploy, service « Docker Compose », Compose Path : ./deploy/preprod/compose.yaml).
+# Voir docs/devops/vps-preprod.md. Ne pas confondre avec compose.yaml à la racine (développement).
+# Aucun port public : Traefik (Dokploy) n'atteint que « web ». Aucun bind mount vers le dépôt.
+
+x-commun: &commun
+  # Aucun processus ne peut gagner de privilèges (binaires setuid compris).
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-application: &application
+  <<: *commun
+  # Processus PHP non root : aucune capacité Linux nécessaire.
+  cap_drop:
+    - ALL
+  image: ${COMPOSE_PROJECT_NAME}-app
+  environment: &environnement
+    APP_ENV: prod
+    APP_DEBUG: "0"
+    DOMAINE: ${DOMAINE:?DOMAINE est obligatoire (ex. preprod.example.org)}
+    DEFAULT_URI: https://${DOMAINE}
+    APP_SECRET: ${APP_SECRET:?APP_SECRET est obligatoire (openssl rand -hex 32)}
+    APP_SHARE_DIR: var/share
+    DATABASE_URL: mysql://app:${DB_PASSWORD:?DB_PASSWORD est obligatoire (openssl rand -hex 24)}@database:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4
+    MAILER_DSN: ${MAILER_DSN:-smtp://mailer:1025}
+    MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+    LOCK_DSN: flock
+    # Banque simulée, aucun argent réel : choix explicite à chaque déploiement.
+    PAIEMENT_FACTICE_AUTORISE: ${PAIEMENT_FACTICE_AUTORISE:?PAIEMENT_FACTICE_AUTORISE est obligatoire (true ou false)}
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *commun
+    build:
+      context: ../..
+      dockerfile: docker/prod/Dockerfile
+      target: web
+    environment:
+      PROXY_CIDR: ${PROXY_CIDR:?PROXY_CIDR est obligatoire (sous-réseau de dokploy-network)}
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-86400}
+    volumes:
+      - uploads:/var/www/html/public/uploads/products:ro
+      - media:/var/www/html/public/media:ro
+    networks:
+      - default
+    depends_on:
+      php:
+        condition: service_healthy
+    healthcheck:
+      # Fichier statique : un incident applicatif ne doit pas faire retirer le service par Traefik.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/favicon.svg"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    mem_limit: 128m
+    pids_limit: 200
+    restart: unless-stopped
+
+  php:
+    <<: *application
+    build:
+      context: ../..
+      dockerfile: docker/prod/Dockerfile
+      target: app
+    volumes: &volumes-application
+      - uploads:/var/www/html/public/uploads/products
+      - media:/var/www/html/public/media
+      - sessions:/var/www/html/var/sessions
+      - share:/var/www/html/var/share
+    networks:
+      default:
+        aliases:
+          - sylphea-php
+      donnees: {}
+      courrier: {}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: 768m
+    pids_limit: 200
+
+  worker:
+    <<: *application
+    pull_policy: never
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    volumes: *volumes-application
+    # Pas sur « default » : rien n'a besoin de joindre le worker.
+    networks:
+      - donnees
+      - courrier
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailer:
+        condition: service_started
+    # php-fpm s'arrête sur SIGQUIT (défaut de l'image) ; Messenger termine son message sur SIGTERM.
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    mem_limit: 256m
+    pids_limit: 100
+
+  # Tâche unique à chaque déploiement : php et worker attendent sa réussite.
+  migrate:
+    <<: *application
+    pull_policy: never
+    command: ["php", "bin/console", "doctrine:migrations:migrate", "--no-interaction", "--allow-no-migration"]
+    restart: "no"
+    networks:
+      - donnees
+    depends_on:
+      database:
+        condition: service_healthy
+    mem_limit: 256m
+    pids_limit: 100
+
+  database:
+    <<: *commun
+    image: mariadb:11.4.14
+    environment:
+      MARIADB_DATABASE: app
+      MARIADB_USER: app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD est obligatoire (openssl rand -hex 24)}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD est obligatoire (openssl rand -hex 24)}
+      MARIADB_AUTO_UPGRADE: "1"
+      # Compte root limité au conteneur de la base : injoignable depuis les autres services.
+      MARIADB_ROOT_HOST: localhost
+    volumes:
+      - database_data:/var/lib/mysql
+    networks:
+      - donnees
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    mem_limit: 768m
+    pids_limit: 500
+    restart: unless-stopped
+
+  # Capture TOUS les emails (aucun envoi réel). Interface sur la boucle locale du serveur : tunnel SSH.
+  mailer:
+    <<: *commun
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: "500"
+      # Recommandé (« utilisateur:motdepasse ») : depuis Docker 28, un port publié reste joignable par
+      # l'IP du conteneur depuis les autres réseaux du serveur, malgré le réseau « courrier ».
+      MP_UI_AUTH: ${MAILPIT_UI_AUTH:-}
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    # Réseau non « internal » : un réseau interne interdirait la publication du port.
+    networks:
+      - courrier
+    mem_limit: 128m
+    pids_limit: 200
+    restart: unless-stopped
+
+networks:
+  default: {}
+  # Base de données : aucun accès sortant, inaccessible depuis web et Traefik.
+  donnees:
+    internal: true
+  # Emails : php, worker et Mailpit ; ni web ni les autres projets.
+  courrier: {}
+
+volumes:
+  database_data:
+  uploads:
+  media:
+  sessions:
+  share:

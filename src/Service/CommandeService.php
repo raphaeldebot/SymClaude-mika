@@ -12,9 +12,11 @@ use App\Entity\PostalAddress;
 use App\Entity\User;
 use App\Exception\PanierModifieException;
 use App\Exception\PanierVideException;
+use App\Exception\TropDArticlesException;
 use App\Exception\TropDeCommandesException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
@@ -24,12 +26,18 @@ use Symfony\Component\Workflow\WorkflowInterface;
  */
 class CommandeService
 {
+    /** Nombre maximal d'unités, tous produits confondus, dans une même commande (ADR 0003). */
+    public const UNITES_MAX_PAR_COMMANDE = 20;
+
     public function __construct(
         private readonly CartService $panier,
         private readonly EntityManagerInterface $entityManager,
         #[Autowire(service: 'state_machine.order_process')]
         private readonly WorkflowInterface $workflow,
         private readonly RateLimiterFactoryInterface $commandeLimiter,
+        private readonly RateLimiterFactoryInterface $commandeJourLimiter,
+        private readonly RateLimiterFactoryInterface $commandeJourIpLimiter,
+        private readonly RequestStack $requestStack,
     ) {
     }
 
@@ -61,13 +69,12 @@ class CommandeService
      *
      * @throws PanierVideException     si le panier est vide
      * @throws PanierModifieException  si le panier a changé depuis l'affichage du récapitulatif
-     * @throws TropDeCommandesException si l'utilisateur a dépassé sa limite horaire de commandes
+     * @throws TropDArticlesException   si le panier dépasse UNITES_MAX_PAR_COMMANDE unités
+     * @throws TropDeCommandesException si une limite de commandes (par compte ou par IP) est atteinte
      */
     public function passer(User $client, ValidationCommande $donnees): Order
     {
-        if (!$this->commandeLimiter->create($client->getId()->toRfc4122())->consume()->isAccepted()) {
-            throw new TropDeCommandesException('Trop de commandes passées en peu de temps.');
-        }
+        $this->consommerLimites($client);
 
         // Contrôles métier avant la transaction : wrapInTransaction() ferme l'EntityManager en cas d'échec.
         $recapitulatif = $this->preparer();
@@ -82,6 +89,11 @@ class CommandeService
                 $recapitulatif->empreinte,
                 ['Votre panier a été modifié depuis l\'affichage du récapitulatif : vérifiez-le avant de confirmer.'],
             ));
+        }
+
+        // Seule barrière de référence : les quantités ne sont jamais réduites à la place du client.
+        if ($recapitulatif->nombreArticles > self::UNITES_MAX_PAR_COMMANDE) {
+            throw new TropDArticlesException($recapitulatif);
         }
 
         $adresse = new PostalAddress(
@@ -108,6 +120,29 @@ class CommandeService
         $this->panier->vider();
 
         return $commande;
+    }
+
+    /**
+     * Chaque tentative consomme un jeton, même refusée ensuite (panier modifié, trop d'articles…).
+     * L'ordre compte : un compte déjà bloqué ne consomme pas le quota de l'IP qu'il partage avec d'autres.
+     *
+     * @throws TropDeCommandesException au premier plafond atteint
+     */
+    private function consommerLimites(User $client): void
+    {
+        $compte = $client->getId()->toRfc4122();
+        $ip = CleLimiteur::depuisIp($this->requestStack->getMainRequest()?->getClientIp());
+
+        $plafonds = [
+            [$this->commandeLimiter, $compte, 'Vous avez passé trop de commandes en peu de temps : réessayez dans une heure.'],
+            [$this->commandeJourLimiter, $compte, 'Vous avez atteint le nombre maximal de commandes par jour : réessayez dans les 24 heures.'],
+            [$this->commandeJourIpLimiter, $ip, 'Trop de commandes ont été passées depuis votre connexion aujourd\'hui : réessayez dans les 24 heures.'],
+        ];
+        foreach ($plafonds as [$limiteur, $cle, $message]) {
+            if (!$limiteur->create($cle)->consume()->isAccepted()) {
+                throw new TropDeCommandesException($message);
+            }
+        }
     }
 
     /**

@@ -57,8 +57,13 @@
                 <p class="recap-ligne"><span>Sous-total ({{ this.nombreArticles }} article{{ this.nombreArticles > 1 ? 's' : '' }})</span>
                     <strong class="prix">{{ this.sousTotalEnCentimes|prix }}</strong></p>
                 <p class="discret recap-note">Prix TTC, sans frais de port. Livraison en Belgique, adresse demandée à l'étape suivante.</p>
+                {{ include('_partiels/plafond_commande.html.twig', {nombre: this.nombreArticles}, with_context: false) }}
                 <div class="actions-panier">
-                    <a class="bouton" href="{{ path('app_commande') }}">Passer la commande</a>
+                    {% if this.nombreArticles > constant('App\\Service\\CommandeService::UNITES_MAX_PAR_COMMANDE') %}
+                        <button type="button" class="bouton" disabled aria-describedby="plafond-commande">Passer la commande</button>
+                    {% else %}
+                        <a class="bouton" href="{{ path('app_commande') }}">Passer la commande</a>
+                    {% endif %}
                     <a class="bouton bouton-secondaire" href="{{ path('app_catalogue') }}">Continuer mes achats</a>
                     <button type="button" class="lien-bouton" data-action="live#action" data-live-action-param="vider">Vider le panier</button>
                 </div>

@@ -9,23 +9,35 @@ framework:
     #fragments: true
 
     rate_limiter:
+        # Par IP ; large car une classe entière peut partager la même adresse (démonstrations)
         inscription:
             policy: 'sliding_window'
-            limit: 5
+            limit: 30
             interval: '1 hour'
         # Soumissions invalides (fautes de saisie) : plafond plus large que les créations
         inscription_invalide:
             policy: 'sliding_window'
-            limit: 20
+            limit: 120
             interval: '1 hour'
+        # Commandes, par compte
         commande:
             policy: 'sliding_window'
             limit: 10
             interval: '1 hour'
+        # Plafonds quotidiens contre l'épuisement du stock de démonstration (ADR 0003) : par compte,
+        # puis par IP (bien plus large : une classe entière peut partager la même adresse)
+        commande_jour:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 day'
+        commande_jour_ip:
+            policy: 'sliding_window'
+            limit: 100
+            interval: '1 day'
         # Recherche du catalogue (paramètre « q ») : requête SQL LIKE, donc plafonnée par IP
         recherche:
             policy: 'sliding_window'
-            limit: 60
+            limit: 300
             interval: '1 minute'
 
 when@test:

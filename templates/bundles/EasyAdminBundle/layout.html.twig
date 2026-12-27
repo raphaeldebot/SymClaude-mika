@@ -1,0 +1,7 @@
+{# Gabarit d'EasyAdmin inchangé, complété par la mesure d'audience sur toutes les pages de l'administration. #}
+{% extends '@!EasyAdmin/layout.html.twig' %}
+
+{% block configured_head_contents %}
+    {{ parent() }}
+    {{ include('_partiels/matomo.html.twig', with_context: false) }}
+{% endblock %}

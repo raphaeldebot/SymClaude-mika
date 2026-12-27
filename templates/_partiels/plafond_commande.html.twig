@@ -1,0 +1,5 @@
+{# Plafond d'unités par commande : attend « nombre » (unités au panier). Contrôle de référence : CommandeService. #}
+{% set maximum = constant('App\\Service\\CommandeService::UNITES_MAX_PAR_COMMANDE') %}
+{% if nombre > maximum %}
+    <p id="plafond-commande" class="flash flash-warning" role="alert">Une commande est limitée à {{ maximum }} articles et votre panier en contient {{ nombre }} : retirez-en {{ nombre - maximum }} pour pouvoir commander.</p>
+{% endif %}

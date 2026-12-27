@@ -15,7 +15,7 @@
 | Favoris, comparateur, guide | Absents. |
 | Mot de passe oublié | **Absent.** Le back-office ne modifie pas les mots de passe (ADR 0005) : un client qui perd son mot de passe n'a aujourd'hui aucun recours. |
 | Vérification d'email | **Absente.** L'email de confirmation de commande est envoyé à `Order.customerEmail`, sans contrôle de propriété. |
-| Limiteurs (`config/packages/framework.yaml`) | `inscription` (5/h), `inscription_invalide` (20/h), `commande` (10/h), tous `sliding_window`. Login : `login_throttling` (5 tentatives / 15 min). |
+| Limiteurs (`config/packages/framework.yaml`) | `inscription` (30/h), `inscription_invalide` (120/h), `commande` (10/h par compte), `commande_jour` (10/jour par compte), `commande_jour_ip` (100/jour par IP), `recherche` (300/min), tous `sliding_window`. Login : `login_throttling` (5 tentatives / 15 min). |
 | Sécurité de session | `User::__serialize()` remplace le hash par son CRC32C : un changement de mot de passe invalide les sessions existantes. `remember_me` signe `password` et `email` : le cookie est invalidé de la même façon. |
 | Courriels | `MAILER_DSN` ; Mailpit en dev (`http://localhost:8025`) ; envoi différé par la file Messenger (outbox Doctrine, service `worker`). |
 

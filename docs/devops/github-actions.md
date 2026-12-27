@@ -39,13 +39,17 @@ Le service MariaDB est joint par `127.0.0.1:3306` (port publié sur le runner). 
 7. `doctrine:schema:validate --env=test` : le mapping et les migrations doivent être synchrones.
 8. `php bin/phpunit` (échoue sur dépréciation, notice ou avertissement : `phpunit.dist.xml`).
 
+## Job « Images et compose de préproduction »
+
+Indépendant du précédent, sans publication ni secret (valeurs factices dans `env`) : `docker compose config` sur `deploy/preprod/compose.yaml`, construction des cibles `app` et `web`, `nginx -t` dans l'image `web`, puis `bin/console about` dans l'image `app` (exécute le point d'entrée et `bin/verifier-prod.sh`). Délai maximal : 20 minutes.
+
 ## Reproduire en local
 
 Dans la stack de dev : `docker compose exec php composer phpstan`, les `lint:*`, `doctrine:schema:validate --env=test` et `php bin/phpunit` (voir `docker-setup.md`). L'écart avec la CI : la base de dev est `database`, celle de la CI est `127.0.0.1`.
 
 ## Limites et suites possibles
 
-- Pas de déploiement automatique ni d'environnement GitHub : à ajouter après l'audit de sécurité et la rédaction de `vps-preprod.md`.
+- La CI ne déploie rien : le déploiement relève de Dokploy (`vps-preprod.md`), qui n'attend pas la CI.
 - Le dépôt n'a pas encore été poussé avec ce workflow : la première exécution réelle (PHP 8.5 sur `setup-php`, `importmap:install`) reste à constater sur GitHub.
 
 ## Durcissement de production (configuration, hors CI)
@@ -84,7 +88,7 @@ proxy_set_header X-Forwarded-Port $server_port;
 
 ### Gabarit nginx de production
 
-`docker/nginx/prod.conf` : HSTS `max-age=31536000` sans `includeSubDomains`, `client_max_body_size 3m`, mêmes en-têtes de sécurité que la conf de dev (répétés dans le `location` des images), `/_profiler` et `/_wdt` en 404. Il n'est pas encore branché sur un compose (à faire avec `vps-preprod.md`) ; n'activer HSTS qu'une fois HTTPS validé.
+`docker/nginx/templates/default.conf.template` (et `securite-entetes.inc.template`), intégré à l'image `web` : voir `vps-preprod.md`. La préproduction Dokploy diffère du proxy décrit ci-dessus : aucun proxy de confiance côté Symfony, `HTTPS on` fixé par nginx et IP réelle par `real_ip`.
 
 ### Contrôle avant `composer dump-env prod`
 
